@@ -424,111 +424,80 @@ export default function ProjectLooseFilesPanel({
 
   if (loading) {
     return (
-      <div className="flex flex-col gap-3 rounded-md border border-(--line) p-4">
-        <div className={cn('flex items-center gap-2 text-xs', hintClassName)}>
-          <LoaderCircle className="size-3.5 animate-spin" aria-hidden />
-          Loading…
-        </div>
+      <div className="flex items-center gap-2 rounded-lg border border-(--line) px-4 py-3 text-sm text-(--muted)">
+        <LoaderCircle className="size-4 animate-spin" aria-hidden />
+        Loading {PROJECT_LOOSE_FILE_KIND_LABELS[kind]}…
       </div>
     )
   }
 
   return (
     <>
-      <div className="flex flex-col gap-3 rounded-md border border-(--line) p-4">
-        <div className="flex items-start justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <MapIcon className="size-4 text-(--muted)" aria-hidden />
+      <section className="rounded-lg border border-(--line)">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
+          <MapIcon className="size-5 shrink-0 text-(--muted)" aria-hidden />
+          <div className="min-w-0 flex-1">
             <h3 className="text-sm font-medium">
               {PROJECT_LOOSE_FILE_KIND_LABELS[kind]}
             </h3>
+            {latest ? (
+              <p className="truncate text-sm text-(--muted)">
+                {liveFiles.length} file{liveFiles.length === 1 ? '' : 's'} ·
+                latest{' '}
+                <button
+                  type="button"
+                  className="text-(--ink) underline-offset-4 hover:underline"
+                  disabled={bulkBusy}
+                  onClick={() => void onDownload(latest)}
+                  title="Download"
+                >
+                  {latest.originalFilename}
+                </button>
+                {` · ${formatWhen(latest.uploadedAt)}`}
+              </p>
+            ) : (
+              <p className="text-sm text-(--muted)">No files yet.</p>
+            )}
           </div>
-          {canManage ? (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className="h-7 gap-1.5 px-2 text-xs"
-              disabled={uploading}
-              onClick={() => {
-                setUploadOpen(true)
-                setPendingFiles([])
-                setForceDifferent(false)
-                setShowHashInfo(false)
-              }}
-            >
-              {uploading ? (
-                <LoaderCircle className="size-3.5 animate-spin" aria-hidden />
-              ) : (
-                <Upload className="size-3.5" aria-hidden />
-              )}
-              Upload
-            </Button>
-          ) : null}
-        </div>
-
-        {latest ? (
-          <div className="space-y-1">
-            <p className="truncate text-xs font-medium">
-              {latest.originalFilename}
-            </p>
-            <div className="space-y-0.5 text-xs leading-snug text-(--muted)">
-              <p>{formatBytes(latest.sizeBytes)}</p>
-              <p>{auditUploadedLine(latest)}</p>
-            </div>
-            <div className="flex items-center gap-1 pt-0.5">
+          <div className="flex shrink-0 items-center gap-2">
+            {files.length > 0 ? (
               <Button
                 type="button"
                 variant="ghost"
-                size="icon"
-                className="size-7"
-                disabled={bulkBusy}
-                onClick={() => void onDownload(latest)}
-                aria-label="Download"
+                size="sm"
+                aria-expanded={listOpen}
+                onClick={() => setListOpen((v) => !v)}
               >
-                <Download className="size-3.5" aria-hidden />
+                {listOpen ? 'Hide files' : `Show files (${files.length})`}
               </Button>
-              {canManage ? (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  className="size-7"
-                  disabled={bulkBusy || deletingId === latest.id}
-                  onClick={() => setLooseDeleteTargets([latest])}
-                  aria-label="Delete"
-                >
-                  {deletingId === latest.id ? (
-                    <LoaderCircle
-                      className="size-3.5 animate-spin"
-                      aria-hidden
-                    />
-                  ) : (
-                    <Trash2 className="size-3.5" aria-hidden />
-                  )}
-                </Button>
-              ) : null}
-            </div>
+            ) : null}
+            {canManage ? (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="gap-1.5"
+                disabled={uploading}
+                onClick={() => {
+                  setUploadOpen(true)
+                  setPendingFiles([])
+                  setForceDifferent(false)
+                  setShowHashInfo(false)
+                }}
+              >
+                {uploading ? (
+                  <LoaderCircle className="size-4 animate-spin" aria-hidden />
+                ) : (
+                  <Upload className="size-4" aria-hidden />
+                )}
+                Upload
+              </Button>
+            ) : null}
           </div>
-        ) : (
-          <p className={cn('text-xs', hintClassName)}>No file yet.</p>
-        )}
-
-        {files.length > 0 ? (
-          <button
-            type="button"
-            className={cn(
-              'border-t border-(--line) pt-2 text-left text-xs underline-offset-4 hover:underline',
-              hintClassName,
-            )}
-            onClick={() => setListOpen((v) => !v)}
-          >
-            {listOpen ? 'Hide' : 'All files'} ({files.length})
-          </button>
-        ) : null}
+        </div>
 
         {listOpen && files.length > 0 ? (
-          <div className="space-y-2 border-t border-(--line) pt-2">
+          <div className="space-y-2 border-t border-(--line) px-4 py-3">
             {liveFiles.length > 0 ? (
               <div className="flex flex-wrap items-center gap-2">
                 <Checkbox
@@ -539,7 +508,7 @@ export default function ProjectLooseFilesPanel({
                   }
                   aria-label="Select all files"
                 />
-                <span className={cn('text-xs', hintClassName)}>
+                <span className={cn('text-sm', hintClassName)}>
                   {selectedLive.length > 0
                     ? `${selectedLive.length} selected`
                     : 'Select'}
@@ -574,7 +543,7 @@ export default function ProjectLooseFilesPanel({
                 ) : null}
               </div>
             ) : null}
-            <ul className="max-h-56 space-y-1 overflow-y-auto">
+            <ul className="max-h-72 space-y-1 overflow-y-auto">
               {files.map((file) => {
                 const deletedLine = auditDeletedLine(file)
                 const selected = selectedIds.has(file.id)
@@ -605,7 +574,7 @@ export default function ProjectLooseFilesPanel({
                         <div className="min-w-0">
                           <p
                             className={cn(
-                              'truncate text-xs font-medium',
+                              'truncate text-sm font-medium',
                               file.isDeleted &&
                                 'line-through decoration-(--muted)',
                             )}
@@ -686,7 +655,7 @@ export default function ProjectLooseFilesPanel({
             </ul>
           </div>
         ) : null}
-      </div>
+      </section>
 
       <AlertDialog
         open={renameTarget !== null}

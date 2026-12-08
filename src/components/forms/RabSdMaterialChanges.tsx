@@ -4,7 +4,9 @@ import { cn } from '#/lib/utils'
 import { changeKindBadgeClass } from './costingStatus'
 
 /** "Changed" split by direction, so a reduced material reads as Decreased. */
-function materialChangeLabel(d: ProjectRabChangeBoqMaterialDiff): string {
+export function materialChangeLabel(
+  d: ProjectRabChangeBoqMaterialDiff,
+): string {
   if (d.kind === 'added') return 'Added'
   if (d.kind === 'removed') return 'Removed'
   const before = Number(d.oldTotalQty)

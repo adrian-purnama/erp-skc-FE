@@ -4,6 +4,7 @@ import toast from 'react-hot-toast'
 import { Info, LoaderCircle, Lock } from 'lucide-react'
 import ProjectCalendarPanel from '#/components/forms/ProjectCalendarPanel'
 import ProjectDocumentsPanel from '#/components/forms/ProjectDocumentsPanel'
+import ProjectLooseFilesPanel from '#/components/forms/ProjectLooseFilesPanel'
 import ProjectPhaseSteps from '#/components/forms/ProjectPhaseSteps'
 import ProjectPipelineHeader from '#/components/forms/ProjectPipelineHeader'
 import ProjectProductionPanel from '#/components/forms/production/ProjectProductionPanel'
@@ -295,7 +296,11 @@ export default function ProjectDashboard({ projectId }: Props) {
               value={internalTab}
               onValueChange={(v) => setInternalTab(v as PipelineStage)}
             >
-              <TabsContent value="boq">
+              <TabsContent value="boq" className="space-y-4">
+                <ProjectLooseFilesPanel
+                  projectId={project.id}
+                  canManage={canManage}
+                />
                 <ProjectShopDrawingPanel
                   projectId={project.id}
                   canManage={canManage}

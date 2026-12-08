@@ -11,6 +11,7 @@ import {
 import toast from 'react-hot-toast'
 import { changeKindBadgeClass } from '#/components/forms/costingStatus'
 import ProjectCostingStatusStrip from '#/components/forms/ProjectCostingStatusStrip'
+import ProjectLooseFilesPanel from '#/components/forms/ProjectLooseFilesPanel'
 import ProjectShopDrawingPanel from '#/components/forms/ProjectShopDrawingPanel'
 import TenderProjectPicker from '#/components/forms/TenderProjectPicker'
 import ShopDrawingBoqLinesEditor, {
@@ -931,14 +932,17 @@ export default function ShopDrawingBoqForm({
           Choose a project to edit Shop Drawing BOQs.
         </p>
       ) : !itemId ? (
-        <ProjectShopDrawingPanel
-          projectId={projectId}
-          canManage={canManage}
-          onChanged={() => {
-            void reloadSummary()
-            void reloadOverview()
-          }}
-        />
+        <div className="space-y-4">
+          <ProjectLooseFilesPanel projectId={projectId} canManage={canManage} />
+          <ProjectShopDrawingPanel
+            projectId={projectId}
+            canManage={canManage}
+            onChanged={() => {
+              void reloadSummary()
+              void reloadOverview()
+            }}
+          />
+        </div>
       ) : loadingSummary ? (
         <p className={cn('flex items-center gap-2 text-sm', hintClassName)}>
           <LoaderCircle className="size-3.5 animate-spin" aria-hidden />

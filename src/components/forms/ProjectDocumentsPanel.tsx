@@ -33,7 +33,6 @@ import {
   DialogTitle,
 } from '#/components/ui/dialog'
 import { Input } from '#/components/ui/input'
-import ProjectLooseFilesPanel from '#/components/forms/ProjectLooseFilesPanel'
 import { apiDownload, apiFetch, apiUploadWithProgress } from '#/lib/api'
 import {
   PROJECT_DOCUMENT_KIND_LABELS,
@@ -308,6 +307,17 @@ export default function ProjectDocumentsPanel({ projectId, canManage }: Props) {
     }
   }
 
+  async function downloadBoqTemplate() {
+    try {
+      await apiDownload(
+        `/project/${projectId}/boq-excel/template`,
+        'BOQ template.xlsx',
+      )
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Download failed')
+    }
+  }
+
   if (loading) {
     return (
       <div className={cn('flex items-center gap-2 text-sm', hintClassName)}>
@@ -349,32 +359,46 @@ export default function ProjectDocumentsPanel({ projectId, canManage }: Props) {
                     {PROJECT_DOCUMENT_KIND_LABELS[kind]}
                   </h3>
                 </div>
-                {canManage ? (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    className="h-7 gap-1.5 px-2 text-xs"
-                    disabled={kindBusy}
-                    onClick={() => {
-                      setUploadKind(kind)
-                      setPendingFile(null)
-                      setUploadFilename('')
-                      setForceDifferent(false)
-                      setShowHashInfo(false)
-                    }}
-                  >
-                    {kindBusy ? (
-                      <LoaderCircle
-                        className="size-3.5 animate-spin"
-                        aria-hidden
-                      />
-                    ) : (
-                      <Upload className="size-3.5" aria-hidden />
-                    )}
-                    Upload
-                  </Button>
-                ) : null}
+                <div className="flex items-center gap-1">
+                  {kind === 'bboq' ? (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="h-7 gap-1.5 px-2 text-xs"
+                      onClick={() => void downloadBoqTemplate()}
+                    >
+                      <Download className="size-3.5" aria-hidden />
+                      Template
+                    </Button>
+                  ) : null}
+                  {canManage ? (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="h-7 gap-1.5 px-2 text-xs"
+                      disabled={kindBusy}
+                      onClick={() => {
+                        setUploadKind(kind)
+                        setPendingFile(null)
+                        setUploadFilename('')
+                        setForceDifferent(false)
+                        setShowHashInfo(false)
+                      }}
+                    >
+                      {kindBusy ? (
+                        <LoaderCircle
+                          className="size-3.5 animate-spin"
+                          aria-hidden
+                        />
+                      ) : (
+                        <Upload className="size-3.5" aria-hidden />
+                      )}
+                      Upload
+                    </Button>
+                  ) : null}
+                </div>
               </div>
 
               {current ? (
@@ -410,8 +434,6 @@ export default function ProjectDocumentsPanel({ projectId, canManage }: Props) {
             </div>
           )
         })}
-
-        <ProjectLooseFilesPanel projectId={projectId} canManage={canManage} />
       </div>
 
       <Dialog
@@ -468,9 +490,7 @@ export default function ProjectDocumentsPanel({ projectId, canManage }: Props) {
                           {' · '}
                           {doc.originalFilename}
                         </span>
-                        <span
-                          className={cn('block text-xs', hintClassName)}
-                        >
+                        <span className={cn('block text-xs', hintClassName)}>
                           {formatBytes(doc.sizeBytes)}
                           {doc.sameAsVersion != null
                             ? ` · same as v${doc.sameAsVersion}`

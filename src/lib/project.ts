@@ -97,7 +97,7 @@ export const PROJECT_DOCUMENT_KIND_LABELS: Record<ProjectDocumentKind, string> =
   {
     sph: 'SPH',
     content: 'Content',
-    bboq: 'BBOQ Excel',
+    bboq: 'BOQ Excel',
     siteSurvey: 'Site Survey',
     meetingMinutes: 'Minutes of Meeting',
   }
@@ -183,7 +183,11 @@ export type ProjectSummary = {
   nextMilestone: string | null
   nextMilestoneTitle: string | null
   /** Today's S-curve reading; null without a schedule. */
-  schedule: { plannedPct: number; actualPct: number; deviationPct: number } | null
+  schedule: {
+    plannedPct: number
+    actualPct: number
+    deviationPct: number
+  } | null
 }
 
 export type ProjectListRow = ProjectListItem & {
@@ -272,6 +276,26 @@ export type ProjectShopDrawingFile = {
   deletedAt: string | null
   deletedByName: string | null
   linked?: boolean
+}
+
+/** BOQ Excel row vs live Shop Drawing items, matched by kode. */
+export type BoqExcelRow = {
+  row: number
+  code: string
+  name: string
+  dimension: string
+  status: 'new' | 'changed' | 'same'
+  itemId: string | null
+  currentName: string | null
+  currentDimension: string | null
+}
+
+export type BoqExcelPreview = {
+  document: { id: string; version: number; originalFilename: string } | null
+  /** False when the file has no Kode + Nama header row. */
+  recognized: boolean
+  rows: BoqExcelRow[]
+  errors: { row: number; message: string }[]
 }
 
 export type ProjectShopDrawingItem = {

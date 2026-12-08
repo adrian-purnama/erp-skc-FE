@@ -12,7 +12,7 @@ import {
   changeKindLabel,
   formatCostingWhen,
 } from '#/components/forms/costingStatus'
-import { RabSdMaterialChanges } from '#/components/forms/RabSdMaterialChanges'
+import { materialChangeLabel } from '#/components/forms/RabSdMaterialChanges'
 import { Button } from '#/components/ui/button'
 import {
   Sheet,
@@ -30,7 +30,7 @@ import type {
   ProjectRabLockOrigin,
   ProjectRabUserRef,
 } from '#/lib/project'
-import { hintClassName, metaTextClassName } from '#/lib/ui-classes'
+import { hintClassName } from '#/lib/ui-classes'
 import { cn } from '#/lib/utils'
 
 type Props = {
@@ -63,9 +63,7 @@ function versionLabel(v: number | null): string {
 }
 
 function statusLabel(c: ProjectRabChangeSummary): string {
-  if (c.status === 'committed') {
-    return c.revision !== null ? `Rev ${c.revision}` : 'Committed'
-  }
+  if (c.status === 'committed') return 'Committed'
   return c.status === 'draft' ? 'Open' : 'Discarded'
 }
 
@@ -87,10 +85,10 @@ const PROCESS_FIELD_LABEL: Record<
   ProjectRabLineProcessChange['field'],
   string
 > = {
-  role: 'Role',
+  role: 'Group',
   executor: 'Done by',
-  sequence: 'Sequence',
-  weightPercent: 'Weight',
+  sequence: 'Step',
+  weightPercent: 'Share',
 }
 
 function processValue(
@@ -99,7 +97,8 @@ function processValue(
 ): string {
   if (value === null) return '—'
   if (field === 'weightPercent') return `${value}%`
-  if (field === 'role') return value === 'install' ? 'Install' : 'Making'
+  if (field === 'role')
+    return value === 'install' ? 'Installation' : 'Fabrication'
   if (field === 'executor') return value === 'vendor' ? 'Vendor' : 'Inhouse'
   return value
 }
@@ -115,17 +114,13 @@ function processSummary(changes: ProjectRabLineProcessChange[]): string {
 }
 
 function titleFor(change: ProjectRabChangeSummary): string {
-  if (change.status === 'committed') {
-    const base =
-      change.revision !== null
-        ? `Revision ${change.revision} committed`
-        : 'Change committed'
-    return change.source === 'production'
-      ? `${base} · Production process`
-      : base
-  }
-  if (change.status === 'draft') return 'Change in progress'
-  return 'Change discarded'
+  const base =
+    change.status === 'draft'
+      ? 'Change in progress'
+      : change.revision !== null
+        ? `Revision ${change.revision}`
+        : 'Change'
+  return change.source === 'production' ? `${base} · from Production` : base
 }
 
 function UserAvatar({
@@ -179,7 +174,7 @@ export default function ProjectRabChangeHistory({
   const [sheetOpen, setSheetOpen] = useState(false)
   const [openId, setOpenId] = useState<string | null>(null)
   const [details, setDetails] = useState<
-    Record<string, ProjectRabChangeDetail>
+    Partial<Record<string, ProjectRabChangeDetail>>
   >({})
   const [lockOrigin, setLockOrigin] = useState<ProjectRabLockOrigin | null>(
     null,
@@ -200,7 +195,7 @@ export default function ProjectRabChangeHistory({
       setRows(res.data)
       setDetails((prev) =>
         Object.fromEntries(
-          Object.entries(prev).filter(([, d]) => d.status !== 'draft'),
+          Object.entries(prev).filter(([, d]) => d?.status !== 'draft'),
         ),
       )
       setLockOrigin(null)
@@ -297,15 +292,15 @@ export default function ProjectRabChangeHistory({
           className="flex w-full flex-col gap-0 overflow-hidden p-0 sm:max-w-3xl"
         >
           <SheetHeader className="shrink-0 border-b border-(--line) px-5 py-4 pr-12">
-            <SheetTitle>Change activity</SheetTitle>
+            <SheetTitle>RAB activity</SheetTitle>
             <SheetDescription>
-              First lock and every later change — who, when, and what differed.
+              Newest first. Click a row to see what changed.
             </SheetDescription>
           </SheetHeader>
 
-          <div className="min-h-0 flex-1 overflow-y-auto px-5 py-5">
+          <div className="min-h-0 flex-1 overflow-y-auto px-3 py-3">
             {error ? (
-              <div className="flex items-center gap-3 text-sm">
+              <div className="flex items-center gap-3 px-2 text-sm">
                 <span className="text-red-600">{error}</span>
                 <Button
                   type="button"
@@ -318,110 +313,66 @@ export default function ProjectRabChangeHistory({
               </div>
             ) : rows === null ? (
               <p
-                className={cn('flex items-center gap-2 text-sm', hintClassName)}
+                className={cn(
+                  'flex items-center gap-2 px-2 text-sm',
+                  hintClassName,
+                )}
               >
                 <LoaderCircle className="size-3.5 animate-spin" aria-hidden />
                 Loading activity…
               </p>
             ) : (
-              <ol className="relative space-y-6 before:absolute before:top-2 before:bottom-2 before:left-[15px] before:w-px before:bg-(--line)">
-                {rows.map((change, index) => {
-                  const expanded = openId === change.id
-                  const detail = details[change.id]
+              <ul className="divide-y divide-(--line)">
+                {rows.map((change) => {
                   const whenIso = change.committedAt ?? change.openedAt
-                  const relative = relativeWhen(whenIso)
-                  const isLatest = index === 0
-
+                  const by = change.committedBy ?? change.openedBy
+                  const detail = details[change.id]
+                  const expanded = openId === change.id
                   return (
-                    <li key={change.id} className="relative pl-10">
-                      <span
-                        className={cn(
-                          'absolute top-1 left-1.5 flex size-5 items-center justify-center rounded-full ring-2 ring-white',
-                          isLatest && change.status === 'draft'
-                            ? 'bg-amber-500'
-                            : change.status === 'committed'
-                              ? 'bg-emerald-500'
-                              : change.status === 'discarded'
-                                ? 'bg-(--muted)'
-                                : 'bg-(--ink)',
-                        )}
-                        aria-hidden
-                      />
-                      <ActivityCard
-                        title={titleFor(change)}
-                        whenIso={whenIso}
-                        relative={relative}
-                        statusBadge={
-                          <span
-                            className={cn(
-                              'rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset',
-                              STATUS_CLASS[change.status],
-                            )}
-                          >
-                            {statusLabel(change)}
-                          </span>
-                        }
-                        reason={change.reason}
-                        people={[
-                          { label: 'Opened by', user: change.openedBy },
-                          ...(change.committedBy
-                            ? [
-                                {
-                                  label: 'Committed by',
-                                  user: change.committedBy,
-                                },
-                              ]
-                            : []),
-                        ]}
-                        expanded={expanded}
-                        loading={
-                          loadingId === change.id || (expanded && !detail)
-                        }
-                        onToggle={() => void toggleExpand(change)}
-                      >
-                        {detail ? <ChangeDetail detail={detail} /> : null}
-                      </ActivityCard>
-                    </li>
+                    <ActivityRow
+                      key={change.id}
+                      title={titleFor(change)}
+                      badge={
+                        <span
+                          className={cn(
+                            'rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset',
+                            STATUS_CLASS[change.status],
+                          )}
+                        >
+                          {statusLabel(change)}
+                        </span>
+                      }
+                      reason={change.reason}
+                      user={by}
+                      whenIso={whenIso}
+                      expanded={expanded}
+                      loading={loadingId === change.id || (expanded && !detail)}
+                      onToggle={() => void toggleExpand(change)}
+                    >
+                      {detail ? <ChangeDetail detail={detail} /> : null}
+                    </ActivityRow>
                   )
                 })}
-
-                <li className="relative pl-10">
-                  <span
-                    className="absolute top-1 left-1.5 flex size-5 items-center justify-center rounded-full bg-sky-500 ring-2 ring-white"
-                    aria-hidden
-                  />
-                  <ActivityCard
-                    title="RAB locked"
-                    whenIso={lockOrigin?.lockedAt ?? null}
-                    relative={
-                      lockOrigin ? relativeWhen(lockOrigin.lockedAt) : ''
-                    }
-                    statusBadge={
-                      <span className="rounded-full bg-sky-50 px-2 py-0.5 text-xs font-medium text-sky-900 ring-1 ring-inset ring-sky-200">
-                        First creation
-                      </span>
-                    }
-                    reason="Initial locked baseline"
-                    people={
-                      lockOrigin
-                        ? [{ label: 'Locked by', user: lockOrigin.lockedBy }]
-                        : []
-                    }
-                    expanded={openId === LOCK_ORIGIN_ID}
-                    loading={
-                      openId === LOCK_ORIGIN_ID &&
-                      (loadingId === LOCK_ORIGIN_ID || !lockOriginLoaded)
-                    }
-                    onToggle={() => void toggleLockOrigin()}
-                    expandLabel="Show what was added"
-                    collapseLabel="Hide lines"
-                  >
-                    {lockOrigin ? (
-                      <LockOriginDetail origin={lockOrigin} />
-                    ) : null}
-                  </ActivityCard>
-                </li>
-              </ol>
+                <ActivityRow
+                  title="RAB locked"
+                  badge={
+                    <span className="rounded-full bg-sky-50 px-2 py-0.5 text-xs font-medium text-sky-900 ring-1 ring-sky-200 ring-inset">
+                      First version
+                    </span>
+                  }
+                  reason=""
+                  user={lockOrigin?.lockedBy ?? null}
+                  whenIso={lockOrigin?.lockedAt ?? null}
+                  expanded={openId === LOCK_ORIGIN_ID}
+                  loading={
+                    openId === LOCK_ORIGIN_ID &&
+                    (loadingId === LOCK_ORIGIN_ID || !lockOriginLoaded)
+                  }
+                  onToggle={() => void toggleLockOrigin()}
+                >
+                  {lockOrigin ? <LockOriginDetail origin={lockOrigin} /> : null}
+                </ActivityRow>
+              </ul>
             )}
           </div>
         </SheetContent>
@@ -430,109 +381,234 @@ export default function ProjectRabChangeHistory({
   )
 }
 
-function ActivityCard({
+/** One activity entry: a single clickable line; details open below it. */
+function ActivityRow({
   title,
-  whenIso,
-  relative,
-  statusBadge,
+  badge,
   reason,
-  people,
+  user,
+  whenIso,
   expanded,
   loading,
   onToggle,
-  expandLabel = 'Show what changed',
-  collapseLabel = 'Hide changes',
   children,
 }: {
   title: string
-  whenIso: string | null
-  relative: string
-  statusBadge: ReactNode
+  badge: ReactNode
   reason: string
-  people: Array<{ label: string; user: ProjectRabUserRef }>
+  user: ProjectRabUserRef | null
+  whenIso: string | null
   expanded: boolean
   loading: boolean
   onToggle: () => void
-  expandLabel?: string
-  collapseLabel?: string
   children: ReactNode
 }) {
+  const relative = whenIso ? relativeWhen(whenIso) : ''
   return (
-    <div className="space-y-2">
-      <div className="space-y-0.5">
-        <p className="text-sm font-semibold text-(--ink)">{title}</p>
-        {whenIso ? (
-          <p className={cn('text-xs', hintClassName)}>
-            {formatCostingWhen(whenIso)}
-            {relative ? ` · ${relative}` : ''}
-          </p>
-        ) : (
-          <p className={cn('text-xs', hintClassName)}>
-            Expand to load lock details
-          </p>
+    <li>
+      <button
+        type="button"
+        onClick={onToggle}
+        aria-expanded={expanded}
+        className={cn(
+          'flex w-full items-start gap-3 rounded-md px-2 py-3 text-left transition-colors hover:bg-(--surface)',
+          expanded && 'bg-(--surface)',
         )}
-      </div>
-
-      <div className="space-y-3 rounded-md border border-(--line) bg-white p-3 sm:p-4">
-        <div className="flex flex-wrap items-center gap-2">
-          {statusBadge}
-          <span className={metaTextClassName}>Reason</span>
-          <span className="text-sm text-(--ink)">{reason}</span>
-        </div>
-
-        {people.length > 0 ? (
-          <div className="space-y-2 text-sm">
-            {people.map((p) => (
-              <div key={p.label} className="flex items-center gap-2">
-                <span className={cn('w-28 shrink-0', hintClassName)}>
-                  {p.label}
-                </span>
-                <UserAvatar user={p.user} size="sm" />
-                <span className="truncate font-medium">{p.user.name}</span>
-              </div>
-            ))}
-          </div>
-        ) : null}
-
-        <button
-          type="button"
-          onClick={onToggle}
-          aria-expanded={expanded}
-          className="flex w-full items-center justify-between gap-2 rounded-md border border-(--line) bg-(--surface) px-3 py-2 text-left text-sm font-medium text-(--ink) transition hover:border-(--ink)"
-        >
-          <span>{expanded ? collapseLabel : expandLabel}</span>
-          {expanded ? (
-            <ChevronDown className="size-4 shrink-0" aria-hidden />
-          ) : (
-            <ChevronRight className="size-4 shrink-0" aria-hidden />
-          )}
-        </button>
-
+      >
         {expanded ? (
-          <div className="border-t border-(--line) pt-3">
-            {loading ? (
-              <p
-                className={cn('flex items-center gap-2 text-xs', hintClassName)}
+          <ChevronDown
+            className="mt-0.5 size-4 shrink-0 text-(--muted)"
+            aria-hidden
+          />
+        ) : (
+          <ChevronRight
+            className="mt-0.5 size-4 shrink-0 text-(--muted)"
+            aria-hidden
+          />
+        )}
+        <span className="min-w-0 flex-1 space-y-0.5">
+          <span className="flex flex-wrap items-center gap-2">
+            <span className="text-sm font-semibold text-(--ink)">{title}</span>
+            {badge}
+          </span>
+          {reason.trim() ? (
+            <span className="block text-sm text-(--ink)">
+              “{reason.trim()}”
+            </span>
+          ) : null}
+        </span>
+        <span
+          className={cn(
+            'flex shrink-0 items-center gap-2 text-right text-sm',
+            hintClassName,
+          )}
+        >
+          {user ? <UserAvatar user={user} size="sm" /> : null}
+          <span>
+            {user ? (
+              <span className="block font-medium text-(--ink)">
+                {user.name}
+              </span>
+            ) : null}
+            {whenIso ? (
+              <span className="block" title={formatCostingWhen(whenIso)}>
+                {relative || formatCostingWhen(whenIso)}
+              </span>
+            ) : null}
+          </span>
+        </span>
+      </button>
+      {expanded ? (
+        <div className="px-2 pt-1 pb-4 pl-9">
+          {loading ? (
+            <p className={cn('flex items-center gap-2 text-sm', hintClassName)}>
+              <LoaderCircle className="size-3.5 animate-spin" aria-hidden />
+              Loading…
+            </p>
+          ) : (
+            children
+          )}
+        </div>
+      ) : null}
+    </li>
+  )
+}
+
+type ChangeRow = {
+  id: string
+  kind: 'added' | 'removed' | 'changed'
+  label: string
+  what: string
+  sub?: string
+  before: string
+  after: string
+}
+
+type LineDiffWithMeta = ProjectRabChangeLineDiff & {
+  materialCode?: string | null
+  uomSymbol?: string | null
+}
+
+function priceAt(q: string | null, price: string | null, uom: string): string {
+  if (q === null && price === null) return '—'
+  return `${qty(q)}${uom} @ ${rupiah(price)}`
+}
+
+function lineRows(lines: LineDiffWithMeta[]): ChangeRow[] {
+  return lines.map((d) => {
+    const uom = d.uomSymbol ? ` ${d.uomSymbol}` : ''
+    const subParts = [
+      d.materialCode ?? null,
+      d.processChanges && d.processChanges.length > 0
+        ? processSummary(d.processChanges)
+        : null,
+    ].filter(Boolean)
+    return {
+      id: `line:${d.key}`,
+      kind: d.kind,
+      label: changeKindLabel(d.kind),
+      what: d.materialName ?? '—',
+      sub: subParts.length > 0 ? subParts.join(' · ') : undefined,
+      before: priceAt(d.oldTotalQty, d.oldUnitPrice, uom),
+      after: priceAt(d.newTotalQty, d.newUnitPrice, uom),
+    }
+  })
+}
+
+/** Every kind of difference in one list, so a change reads top to bottom. */
+function changeRows(detail: ProjectRabChangeDetail): ChangeRow[] {
+  return [
+    ...detail.versionDiff.map((v): ChangeRow => ({
+      id: `ver:${v.shopDrawingItemId}`,
+      kind: 'changed',
+      label: 'New drawing',
+      what: v.shopDrawingItemName,
+      sub: 'Shop drawing version',
+      before: versionLabel(v.fromVersion),
+      after: versionLabel(v.toVersion),
+    })),
+    ...detail.boqDiff.map((b): ChangeRow => ({
+      id: `boq:${b.kind}:${b.shopDrawingFileId}`,
+      kind: b.kind,
+      label: b.kind === 'added' ? 'BOQ added' : 'BOQ removed',
+      what: b.shopDrawingItemName,
+      sub: b.fileVersion !== null ? `Drawing v${b.fileVersion}` : undefined,
+      before: b.kind === 'added' ? '—' : 'In RAB',
+      after: b.kind === 'added' ? 'In RAB' : '—',
+    })),
+    ...detail.boqMaterialDiff.map((m): ChangeRow => {
+      const uom = m.uomSymbol ? ` ${m.uomSymbol}` : ''
+      return {
+        id: `mat:${m.shopDrawingFileId}:${m.key}`,
+        kind: m.kind,
+        label: materialChangeLabel(m),
+        what: m.materialName ?? m.key,
+        sub: `Shop drawing material · ${m.shopDrawingItemName}${m.fileVersion !== null ? ` v${m.fileVersion}` : ''}`,
+        before: m.oldTotalQty !== null ? `${m.oldTotalQty}${uom}` : '—',
+        after: m.newTotalQty !== null ? `${m.newTotalQty}${uom}` : '—',
+      }
+    }),
+    ...lineRows(detail.lineDiff),
+  ]
+}
+
+function ChangeTable({ rows }: { rows: ChangeRow[] }) {
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full min-w-[32rem] text-left text-sm">
+        <thead className={hintClassName}>
+          <tr>
+            <th className="py-1.5 pr-3 font-medium">What</th>
+            <th className="py-1.5 pr-3 font-medium">Change</th>
+            <th className="py-1.5 pr-3 text-right font-medium">Before</th>
+            <th className="py-1.5 text-right font-medium">After</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r) => (
+            <tr key={r.id} className="border-t border-(--line) align-top">
+              <td className="py-2 pr-3">
+                <span className="font-medium">{r.what}</span>
+                {r.sub ? (
+                  <span className={cn('block', hintClassName)}>{r.sub}</span>
+                ) : null}
+              </td>
+              <td className="py-2 pr-3">
+                <span
+                  className={cn(
+                    'inline-flex rounded px-1.5 py-0.5 text-xs font-medium whitespace-nowrap ring-1 ring-inset',
+                    changeKindBadgeClass(r.kind),
+                  )}
+                >
+                  {r.label}
+                </span>
+              </td>
+              <td
+                className={cn(
+                  'py-2 pr-3 text-right tabular-nums',
+                  hintClassName,
+                  r.kind === 'removed' && 'line-through',
+                )}
               >
-                <LoaderCircle className="size-3.5 animate-spin" aria-hidden />
-                Loading…
-              </p>
-            ) : (
-              children
-            )}
-          </div>
-        ) : null}
-      </div>
+                {r.before}
+              </td>
+              <td className="py-2 text-right font-medium tabular-nums">
+                {r.after}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   )
 }
 
 function LockOriginDetail({ origin }: { origin: ProjectRabLockOrigin }) {
   return (
-    <div className="space-y-3 text-xs">
+    <div className="space-y-3 text-sm">
       <p className="tabular-nums">
         Total at lock{' '}
-        <span className="font-medium">{rupiah(origin.grandTotal)}</span>
+        <span className="font-semibold">{rupiah(origin.grandTotal)}</span>
         <span className={hintClassName}>
           {' '}
           · {origin.lines.length} line{origin.lines.length === 1 ? '' : 's'}
@@ -541,7 +617,7 @@ function LockOriginDetail({ origin }: { origin: ProjectRabLockOrigin }) {
       {origin.lines.length === 0 ? (
         <p className={hintClassName}>No lines on the locked RAB.</p>
       ) : (
-        <LineDiffTable rows={origin.lines} />
+        <ChangeTable rows={lineRows(origin.lines)} />
       )}
     </div>
   )
@@ -552,17 +628,13 @@ function ChangeDetail({ detail }: { detail: ProjectRabChangeDetail }) {
   const after = detail.grandTotal
   const delta =
     before !== null && after !== null ? Number(after) - Number(before) : null
-  const nothing =
-    detail.lineDiff.length === 0 &&
-    detail.boqDiff.length === 0 &&
-    detail.versionDiff.length === 0 &&
-    detail.boqMaterialDiff.length === 0
+  const rows = changeRows(detail)
 
   return (
-    <div className="space-y-4 text-xs">
+    <div className="space-y-3 text-sm">
       <p className="tabular-nums">
         Total {rupiah(before)} →{' '}
-        <span className="font-medium">{rupiah(after)}</span>
+        <span className="font-semibold">{rupiah(after)}</span>
         {delta !== null && delta !== 0 ? (
           <span className={delta > 0 ? 'text-amber-800' : 'text-emerald-700'}>
             {' '}
@@ -571,157 +643,14 @@ function ChangeDetail({ detail }: { detail: ProjectRabChangeDetail }) {
           </span>
         ) : null}
         {detail.status === 'draft' ? (
-          <span className={hintClassName}>
-            {' '}
-            · still open, values may change
-          </span>
+          <span className={hintClassName}> · still open, may change</span>
         ) : null}
       </p>
-
-      {nothing ? (
+      {rows.length === 0 ? (
         <p className={hintClassName}>No differences recorded.</p>
-      ) : null}
-
-      {detail.versionDiff.length > 0 ? (
-        <section className="space-y-1">
-          <h4 className="font-medium">Drawing version switched</h4>
-          <ul className="space-y-0.5">
-            {detail.versionDiff.map((v) => (
-              <li key={v.shopDrawingItemId}>
-                {v.shopDrawingItemName}: {versionLabel(v.fromVersion)} →{' '}
-                {versionLabel(v.toVersion)}
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
-
-      {detail.boqDiff.length > 0 ? (
-        <section className="space-y-1">
-          <h4 className="font-medium">BOQ</h4>
-          <ul className="space-y-0.5">
-            {detail.boqDiff.map((b) => (
-              <li
-                key={`${b.kind}-${b.shopDrawingFileId}`}
-                className="flex items-center gap-2"
-              >
-                <KindBadge kind={b.kind} />
-                {b.shopDrawingItemName}
-                {b.fileVersion !== null ? ` v${b.fileVersion}` : ''}
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
-
-      {detail.boqMaterialDiff.length > 0 ? (
-        <section className="space-y-1">
-          <h4 className="font-medium">Shop drawing materials</h4>
-          <RabSdMaterialChanges materials={detail.boqMaterialDiff} />
-        </section>
-      ) : null}
-
-      {detail.lineDiff.length > 0 ? (
-        <section className="space-y-1">
-          <h4 className="font-medium">RAB lines</h4>
-          <LineDiffTable rows={detail.lineDiff} />
-        </section>
-      ) : null}
-    </div>
-  )
-}
-
-function LineDiffTable({
-  rows,
-}: {
-  rows: Array<
-    ProjectRabChangeLineDiff & {
-      materialCode?: string | null
-      uomSymbol?: string | null
-    }
-  >
-}) {
-  return (
-    <div className="overflow-x-auto">
-      <table className="w-full min-w-[28rem] text-left">
-        <thead className={hintClassName}>
-          <tr>
-            <th className="py-1 pr-2 font-medium">Change</th>
-            <th className="py-1 pr-2 font-medium">Material</th>
-            <th className="py-1 pr-2 text-right font-medium">Qty</th>
-            <th className="py-1 text-right font-medium">Unit price</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((d) => (
-            <tr key={d.key} className="border-t border-(--line)">
-              <td className="py-1 pr-2">
-                <KindBadge kind={d.kind} />
-              </td>
-              <td className="py-1 pr-2">
-                {d.materialCode ? (
-                  <span className={hintClassName}>{d.materialCode} · </span>
-                ) : null}
-                {d.materialName ?? '—'}
-                {d.uomSymbol ? (
-                  <span className={hintClassName}> ({d.uomSymbol})</span>
-                ) : null}
-                {d.processChanges && d.processChanges.length > 0 ? (
-                  <p className={cn('text-xs', hintClassName)}>
-                    {processSummary(d.processChanges)}
-                  </p>
-                ) : null}
-              </td>
-              <td className="py-1 pr-2 text-right tabular-nums">
-                <FromTo
-                  from={qty(d.oldTotalQty)}
-                  to={qty(d.newTotalQty)}
-                  kind={d.kind}
-                />
-              </td>
-              <td className="py-1 text-right tabular-nums">
-                <FromTo
-                  from={rupiah(d.oldUnitPrice)}
-                  to={rupiah(d.newUnitPrice)}
-                  kind={d.kind}
-                />
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  )
-}
-
-function KindBadge({ kind }: { kind: 'added' | 'removed' | 'changed' }) {
-  return (
-    <span
-      className={cn(
-        'inline-flex rounded px-1.5 py-0.5 text-xs font-medium ring-1 ring-inset',
-        changeKindBadgeClass(kind),
+      ) : (
+        <ChangeTable rows={rows} />
       )}
-    >
-      {changeKindLabel(kind)}
-    </span>
-  )
-}
-
-function FromTo({
-  from,
-  to,
-  kind,
-}: {
-  from: string
-  to: string
-  kind: 'added' | 'removed' | 'changed'
-}) {
-  if (kind === 'added') return <>{to}</>
-  if (kind === 'removed') return <span className="line-through">{from}</span>
-  if (from === to) return <>{to}</>
-  return (
-    <>
-      <span className={cn('line-through', hintClassName)}>{from}</span> {to}
-    </>
+    </div>
   )
 }

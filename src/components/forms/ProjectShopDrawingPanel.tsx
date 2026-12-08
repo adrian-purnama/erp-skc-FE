@@ -33,6 +33,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '#/components/ui/alert-dialog'
+import BoqExcelImport from '#/components/forms/BoqExcelImport'
 import UploadProgress from '#/components/forms/shared/UploadProgress'
 import { Button } from '#/components/ui/button'
 import { Checkbox } from '#/components/ui/checkbox'
@@ -298,6 +299,8 @@ export default function ProjectShopDrawingPanel({
   const [groupByCategory, setGroupByCategory] = useState(false)
   const [nameBusy, setNameBusy] = useState(false)
 
+  const [loadCount, setLoadCount] = useState(0)
+
   const load = useCallback(async () => {
     setLoading(true)
     try {
@@ -312,6 +315,7 @@ export default function ProjectShopDrawingPanel({
         return
       }
       setItems(response.data)
+      setLoadCount((n) => n + 1)
       if (rabRes.success) setRab(rabRes.data ?? null)
       else setRab(null)
       onChangedRef.current?.()
@@ -872,6 +876,12 @@ export default function ProjectShopDrawingPanel({
 
   return (
     <div className="space-y-4">
+      <BoqExcelImport
+        projectId={projectId}
+        canManage={canManage}
+        refreshKey={loadCount}
+        onImported={() => void load()}
+      />
       <ListTable
         addAction={
           canManage ? { label: 'Add item', onClick: openCreateItem } : undefined
