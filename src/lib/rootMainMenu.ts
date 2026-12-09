@@ -5,6 +5,8 @@ export type RootMenuLeaf = {
   label: string
   to: string
   match: string
+  /** Active only on `match` itself, not on paths below it. */
+  exact?: boolean
   /** Shown when the user has this permission (or any of a list). */
   permission?: string | string[]
   /** Carry current project across this leaf’s navigation */
@@ -26,6 +28,20 @@ export function isRootMenuFolder(node: RootMenuNode): node is RootMenuFolder {
 }
 
 export const ROOT_MAIN_MENU: RootMenuNode[] = [
+  {
+    id: 'my-work',
+    label: 'My Work',
+    to: '/dashboard',
+    match: '/dashboard',
+    exact: true,
+  },
+  {
+    id: 'team-tracking',
+    label: 'Team Tracking',
+    to: '/dashboard/team',
+    match: '/dashboard/team',
+    permission: 'workspace.team.view',
+  },
   {
     id: 'projects',
     label: 'Projects',

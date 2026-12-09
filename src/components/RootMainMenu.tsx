@@ -142,7 +142,9 @@ function MenuNodeView({
   }
 
   const active =
-    pathname === node.match || pathname.startsWith(`${node.match}/`)
+    pathname === node.match ||
+    pathname === `${node.match}/` ||
+    (!node.exact && pathname.startsWith(`${node.match}/`))
   const link = menuLinkForLeaf(node, { pathname, search })
 
   return (

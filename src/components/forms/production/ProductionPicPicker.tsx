@@ -16,6 +16,8 @@ type Props = {
   noneLabel?: string
   placeholder?: string
   ariaLabel?: string
+  /** User list endpoint; project screens pass `/project/pic-users`. */
+  usersPath?: string
 }
 
 /** Pick a user (the SPK person in charge, a handover receiver) from active users. */
@@ -27,6 +29,7 @@ export default function ProductionPicPicker({
   noneLabel = 'No PIC',
   placeholder = 'Select PIC',
   ariaLabel = 'Person in charge',
+  usersPath = '/production/pic-users',
 }: Props) {
   const [users, setUsers] = useState<ProductionPicUser[]>([])
 
@@ -34,9 +37,7 @@ export default function ProductionPicPicker({
     let cancelled = false
     void (async () => {
       try {
-        const response = await apiFetch<ProductionPicUser[]>(
-          '/production/pic-users',
-        )
+        const response = await apiFetch<ProductionPicUser[]>(usersPath)
         if (!cancelled && response.success) setUsers(response.data)
       } catch {
         // Picker stays empty; the dialog still works without a PIC.
@@ -45,7 +46,7 @@ export default function ProductionPicPicker({
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [usersPath])
 
   const options: ComboboxOption[] = [
     { value: NONE, label: noneLabel },

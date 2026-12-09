@@ -253,10 +253,22 @@ export type ProjectDocument = {
   linked?: boolean
 }
 
+/** Optional plan for one document kind; every field may be empty. */
+export type ProjectDocumentPlan = {
+  picUserId: string | null
+  picName: string | null
+  /** YYYY-MM-DD or null. */
+  plannedStart: string | null
+  plannedFinish: string | null
+}
+
 export type ProjectDocumentsByKind = {
   kind: ProjectDocumentKind
   current: ProjectDocument | null
   versions: ProjectDocument[]
+  plan: ProjectDocumentPlan
+  /** First upload still on file (ISO): the realization. */
+  realizedAt: string | null
 }
 
 export type ProjectShopDrawingFile = {

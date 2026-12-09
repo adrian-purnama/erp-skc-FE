@@ -1,17 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { hintClassName, pageTitleClassName } from '#/lib/ui-classes'
+import MyWorkPanel from '#/components/forms/workspace/MyWorkPanel'
 
 export const Route = createFileRoute('/_authenticated/dashboard/')({
-  component: DashboardHomePage,
+  component: MyWorkPanel,
 })
-
-function DashboardHomePage() {
-  return (
-    <>
-      <h1 className={pageTitleClassName}>Dashboard</h1>
-      <p className={`mt-3 max-w-xl ${hintClassName}`}>
-        Open Master Data in the side menu, then choose a screen.
-      </p>
-    </>
-  )
-}

@@ -19,6 +19,7 @@ import { Button } from '#/components/ui/button'
 import { Calendar } from '#/components/ui/calendar'
 import { Combobox } from '#/components/ui/combobox'
 import ProjectGanttChart from '#/components/forms/ProjectGanttChart'
+import ProductionPicPicker from '#/components/forms/production/ProductionPicPicker'
 import ProjectSchedulePanel from '#/components/forms/schedule/ProjectSchedulePanel'
 import {
   Dialog,
@@ -47,7 +48,6 @@ import {
   formatJakartaDateTime,
   formatJakartaTime,
   fromJakartaInputValue,
-  relativeCountdown,
   todayStatus,
   monthGridCells,
   shiftMonth,
@@ -85,6 +85,9 @@ type EditorState = {
   notes: string
   startLocal: string
   endLocal: string
+  /** Optional person in charge. */
+  picUserId: string | null
+  picName: string | null
 }
 
 const TYPE_OPTIONS = PROJECT_CALENDAR_EVENT_TYPES.map((value) => ({
@@ -107,6 +110,8 @@ function emptyEditor(defaults?: Partial<EditorState>): EditorState {
     notes: '',
     startLocal: `${today}T12:00`,
     endLocal: `${today}T17:00`,
+    picUserId: null,
+    picName: null,
     ...defaults,
   }
 }
@@ -125,6 +130,8 @@ function eventToEditor(event: ProjectCalendarEvent): EditorState {
     endLocal: event.endAt
       ? toJakartaDatetimeInputValue(event.endAt)
       : toJakartaDatetimeInputValue(event.startAt),
+    picUserId: event.picUserId ?? null,
+    picName: event.picName ?? null,
   }
 }
 
@@ -257,7 +264,13 @@ export default function ProjectCalendarPanel({ projectId, canManage }: Props) {
     let startAt: string
     let endAt: string | null = null
     try {
-      startAt = fromJakartaInputValue(editor.startLocal)
+      // Deadlines are picked as a date only: store them at a fixed noon so a
+      // hidden default time never changes which day they fall on.
+      startAt = fromJakartaInputValue(
+        editor.type === 'deadline'
+          ? `${splitLocal(editor.startLocal).ymd}T12:00`
+          : editor.startLocal,
+      )
       if (editor.type === 'range') {
         endAt = fromJakartaInputValue(editor.endLocal)
         if (new Date(endAt).getTime() < new Date(startAt).getTime()) {
@@ -278,6 +291,7 @@ export default function ProjectCalendarPanel({ projectId, canManage }: Props) {
         notes: editor.notes.trim(),
         startAt,
         endAt,
+        picUserId: editor.picUserId,
       }
       const response = editor.id
         ? await apiFetch<ProjectCalendarEvent>(
@@ -560,6 +574,7 @@ export default function ProjectCalendarPanel({ projectId, canManage }: Props) {
                       {event.type === 'deadline'
                         ? `${formatJakartaDate(event.startAt)} · ${deadlineCountdown(event.startAt, now)}`
                         : `${formatJakartaDateTime(event.startAt)} – ${event.endAt ? formatJakartaDateTime(event.endAt) : '—'}`}
+                      {event.picName ? ` · PIC ${event.picName}` : ''}
                     </span>
                     {event.notes ? (
                       <span className={cn('text-xs', hintClassName)}>
@@ -682,6 +697,19 @@ export default function ProjectCalendarPanel({ projectId, canManage }: Props) {
                   }
                 />
               </label>
+
+              {editor.readOnly ? null : (
+                <div className="space-y-1 text-sm">
+                  <span className="text-(--muted)">PIC (optional)</span>
+                  <ProductionPicPicker
+                    value={editor.picUserId}
+                    fallbackLabel={editor.picName ?? undefined}
+                    disabled={!editable}
+                    usersPath="/project/pic-users"
+                    onChange={(picUserId) => setEditor({ ...editor, picUserId })}
+                  />
+                </div>
+              )}
 
               <DateField
                 label={editor.type === 'deadline' ? 'Due date' : 'From'}
@@ -965,7 +993,7 @@ function ReminderStrip({
               key={event.id}
               event={event}
               primary={status.relative}
-              secondary={`${status.phase} ${status.time} WIB`}
+              secondary={status.time ? `${status.phase} ${status.time} WIB` : status.phase}
               ongoing={status.ongoing}
               onClick={() => onSelectEvent(event)}
             />
@@ -1003,8 +1031,8 @@ function ReminderStrip({
           <ReminderRow
             key={event.id}
             event={event}
-            primary={relativeCountdown(event.startAt, now)}
-            secondary={`${formatJakartaDate(event.startAt)} · ${deadlineCountdown(event.startAt, now)}`}
+            primary={deadlineCountdown(event.startAt, now)}
+            secondary={formatJakartaDate(event.startAt)}
             onClick={() => onSelectEvent(event)}
           />
         ))}

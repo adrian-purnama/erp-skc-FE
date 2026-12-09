@@ -134,12 +134,13 @@ export function todayStatus(
   const startMs = new Date(event.startAt).getTime()
   const endMs = event.endAt ? new Date(event.endAt).getTime() : startMs
 
+  // A deadline is a whole day (it is picked without a time), so it stays
+  // "due today" until the day ends instead of turning late at a hidden hour.
   if (event.type === 'deadline') {
-    const passed = nowMs > startMs
     return {
-      phase: passed ? 'Was due' : 'Due',
-      time: formatJakartaTime(event.startAt),
-      relative: relativeCountdown(event.startAt, now),
+      phase: 'Due today',
+      time: '',
+      relative: deadlineCountdown(event.startAt, now),
       ongoing: false,
     }
   }
@@ -187,6 +188,9 @@ export type ProjectCalendarEvent = {
   /** `schedule`: read-only, from the project schedule (edit it in the calendar S-curve view). */
   source: 'event' | 'schedule'
   shopDrawingItemId: string | null
+  /** Optional person in charge (stored events only). */
+  picUserId: string | null
+  picName: string | null
 }
 
 export type ProjectCalendarAgenda = {

@@ -22,6 +22,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '#/components/ui/alert-dialog'
+import DocumentPlanLine from '#/components/forms/DocumentPlanLine'
 import UploadProgress from '#/components/forms/shared/UploadProgress'
 import { Button } from '#/components/ui/button'
 import { Checkbox } from '#/components/ui/checkbox'
@@ -400,6 +401,23 @@ export default function ProjectDocumentsPanel({ projectId, canManage }: Props) {
                   ) : null}
                 </div>
               </div>
+
+              <DocumentPlanLine
+                projectId={projectId}
+                kind={kind}
+                kindLabel={PROJECT_DOCUMENT_KIND_LABELS[kind]}
+                plan={
+                  group?.plan ?? {
+                    picUserId: null,
+                    picName: null,
+                    plannedStart: null,
+                    plannedFinish: null,
+                  }
+                }
+                realizedAt={group?.realizedAt ?? null}
+                canManage={canManage}
+                onSaved={() => void load()}
+              />
 
               {current ? (
                 <VersionRow

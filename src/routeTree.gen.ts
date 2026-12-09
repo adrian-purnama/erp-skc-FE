@@ -38,6 +38,7 @@ import { Route as AuthenticatedDashboardProductionFileRouteImport } from './rout
 import { Route as AuthenticatedDashboardProjectsIndexRouteImport } from './routes/_authenticated/dashboard/projects/index'
 import { Route as AuthenticatedDashboardProjectsProjectIdRouteRouteImport } from './routes/_authenticated/dashboard/projects/$projectId/route'
 import { Route as AuthenticatedDashboardProjectsNewRouteImport } from './routes/_authenticated/dashboard/projects/new'
+import { Route as AuthenticatedDashboardTeamIndexRouteImport } from './routes/_authenticated/dashboard/team/index'
 import { Route as AuthenticatedDashboardTermOfPaymentIndexRouteImport } from './routes/_authenticated/dashboard/term-of-payment/index'
 import { Route as AuthenticatedDashboardUomIndexRouteImport } from './routes/_authenticated/dashboard/uom/index'
 import { Route as AuthenticatedDashboardVendorsIndexRouteImport } from './routes/_authenticated/dashboard/vendors/index'
@@ -220,6 +221,12 @@ const AuthenticatedDashboardProjectsNewRoute =
   AuthenticatedDashboardProjectsNewRouteImport.update({
     id: '/projects/new',
     path: '/projects/new',
+    getParentRoute: () => AuthenticatedDashboardRouteRoute,
+  } as any)
+const AuthenticatedDashboardTeamIndexRoute =
+  AuthenticatedDashboardTeamIndexRouteImport.update({
+    id: '/team/',
+    path: '/team/',
     getParentRoute: () => AuthenticatedDashboardRouteRoute,
   } as any)
 const AuthenticatedDashboardTermOfPaymentIndexRoute =
@@ -438,6 +445,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/item-master/': typeof AuthenticatedDashboardItemMasterIndexRoute
   '/dashboard/production/': typeof AuthenticatedDashboardProductionIndexRoute
   '/dashboard/projects/': typeof AuthenticatedDashboardProjectsIndexRoute
+  '/dashboard/team/': typeof AuthenticatedDashboardTeamIndexRoute
   '/dashboard/term-of-payment/': typeof AuthenticatedDashboardTermOfPaymentIndexRoute
   '/dashboard/uom/': typeof AuthenticatedDashboardUomIndexRoute
   '/dashboard/vendors/': typeof AuthenticatedDashboardVendorsIndexRoute
@@ -495,6 +503,7 @@ export interface FileRoutesByTo {
   '/dashboard/item-master': typeof AuthenticatedDashboardItemMasterIndexRoute
   '/dashboard/production': typeof AuthenticatedDashboardProductionIndexRoute
   '/dashboard/projects': typeof AuthenticatedDashboardProjectsIndexRoute
+  '/dashboard/team': typeof AuthenticatedDashboardTeamIndexRoute
   '/dashboard/term-of-payment': typeof AuthenticatedDashboardTermOfPaymentIndexRoute
   '/dashboard/uom': typeof AuthenticatedDashboardUomIndexRoute
   '/dashboard/vendors': typeof AuthenticatedDashboardVendorsIndexRoute
@@ -558,6 +567,7 @@ export interface FileRoutesById {
   '/_authenticated/dashboard/item-master/': typeof AuthenticatedDashboardItemMasterIndexRoute
   '/_authenticated/dashboard/production/': typeof AuthenticatedDashboardProductionIndexRoute
   '/_authenticated/dashboard/projects/': typeof AuthenticatedDashboardProjectsIndexRoute
+  '/_authenticated/dashboard/team/': typeof AuthenticatedDashboardTeamIndexRoute
   '/_authenticated/dashboard/term-of-payment/': typeof AuthenticatedDashboardTermOfPaymentIndexRoute
   '/_authenticated/dashboard/uom/': typeof AuthenticatedDashboardUomIndexRoute
   '/_authenticated/dashboard/vendors/': typeof AuthenticatedDashboardVendorsIndexRoute
@@ -620,6 +630,7 @@ export interface FileRouteTypes {
     | '/dashboard/item-master/'
     | '/dashboard/production/'
     | '/dashboard/projects/'
+    | '/dashboard/team/'
     | '/dashboard/term-of-payment/'
     | '/dashboard/uom/'
     | '/dashboard/vendors/'
@@ -677,6 +688,7 @@ export interface FileRouteTypes {
     | '/dashboard/item-master'
     | '/dashboard/production'
     | '/dashboard/projects'
+    | '/dashboard/team'
     | '/dashboard/term-of-payment'
     | '/dashboard/uom'
     | '/dashboard/vendors'
@@ -739,6 +751,7 @@ export interface FileRouteTypes {
     | '/_authenticated/dashboard/item-master/'
     | '/_authenticated/dashboard/production/'
     | '/_authenticated/dashboard/projects/'
+    | '/_authenticated/dashboard/team/'
     | '/_authenticated/dashboard/term-of-payment/'
     | '/_authenticated/dashboard/uom/'
     | '/_authenticated/dashboard/vendors/'
@@ -982,6 +995,13 @@ declare module '@tanstack/react-router' {
       path: '/projects/new'
       fullPath: '/dashboard/projects/new'
       preLoaderRoute: typeof AuthenticatedDashboardProjectsNewRouteImport
+      parentRoute: typeof AuthenticatedDashboardRouteRoute
+    }
+    '/_authenticated/dashboard/team/': {
+      id: '/_authenticated/dashboard/team/'
+      path: '/team'
+      fullPath: '/dashboard/team/'
+      preLoaderRoute: typeof AuthenticatedDashboardTeamIndexRouteImport
       parentRoute: typeof AuthenticatedDashboardRouteRoute
     }
     '/_authenticated/dashboard/term-of-payment/': {
@@ -1250,6 +1270,7 @@ interface AuthenticatedDashboardRouteRouteChildren {
   AuthenticatedDashboardItemMasterIndexRoute: typeof AuthenticatedDashboardItemMasterIndexRoute
   AuthenticatedDashboardProductionIndexRoute: typeof AuthenticatedDashboardProductionIndexRoute
   AuthenticatedDashboardProjectsIndexRoute: typeof AuthenticatedDashboardProjectsIndexRoute
+  AuthenticatedDashboardTeamIndexRoute: typeof AuthenticatedDashboardTeamIndexRoute
   AuthenticatedDashboardTermOfPaymentIndexRoute: typeof AuthenticatedDashboardTermOfPaymentIndexRoute
   AuthenticatedDashboardUomIndexRoute: typeof AuthenticatedDashboardUomIndexRoute
   AuthenticatedDashboardVendorsIndexRoute: typeof AuthenticatedDashboardVendorsIndexRoute
@@ -1299,6 +1320,7 @@ const AuthenticatedDashboardRouteRouteChildren: AuthenticatedDashboardRouteRoute
       AuthenticatedDashboardProductionIndexRoute,
     AuthenticatedDashboardProjectsIndexRoute:
       AuthenticatedDashboardProjectsIndexRoute,
+    AuthenticatedDashboardTeamIndexRoute: AuthenticatedDashboardTeamIndexRoute,
     AuthenticatedDashboardTermOfPaymentIndexRoute:
       AuthenticatedDashboardTermOfPaymentIndexRoute,
     AuthenticatedDashboardUomIndexRoute: AuthenticatedDashboardUomIndexRoute,
