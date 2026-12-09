@@ -166,6 +166,8 @@ export default function PurchaseOrderEditor({
   const [showErrors, setShowErrors] = useState(false)
   const [confirm, setConfirm] = useState<Confirm | null>(null)
   const [reason, setReason] = useState('')
+  // Sending with no PPN estimate: the sender confirms the vendor charges none.
+  const [noTaxOk, setNoTaxOk] = useState(false)
 
   const isNew = !orderId
   // Only the creator manages a PO, and never from the approval queue.
@@ -353,6 +355,8 @@ export default function PurchaseOrderEditor({
       }, new Map<string, { vendorId: string; count: number; total: number }>())
       .values(),
   ]
+  // Every PO sent must estimate PPN or have the sender confirm there is none.
+  const needsNoTaxConfirm = !order?.taxEstimated || vendorGroups.length > 1
   const vendorName = (id: string) =>
     vendors.find((v) => v.id === id)?.label ??
     (id === order?.vendorId ? order.vendorName : '')
@@ -411,6 +415,7 @@ export default function PurchaseOrderEditor({
         note: r.orderNote,
       })),
       submit,
+      confirmNoTax: submit && noTaxOk,
     })
     return isNew
       ? send<SavedOrders>('/purchasing/orders', { method: 'POST', body })
@@ -946,7 +951,15 @@ export default function PurchaseOrderEditor({
             </span>
             {withEstimates && order ? (
               <span className="font-semibold tabular-nums">
-                Est. with additional costs {formatRupiah(order.estimatedTotal)}
+                Total incl. PPN &amp; estimates{' '}
+                {formatRupiah(order.estimatedTotal)}
+              </span>
+            ) : null}
+            {order && !order.taxEstimated && order.status !== 'draft' ? (
+              <span className={cn('text-sm', hintClassName)}>
+                {order.noTaxConfirmed
+                  ? 'No PPN (confirmed when sent)'
+                  : 'PPN not estimated'}
               </span>
             ) : null}
           </div>
@@ -1365,8 +1378,10 @@ export default function PurchaseOrderEditor({
                 disabled={busy}
                 onClick={() => {
                   setShowErrors(true)
-                  if (canSave) setConfirm('submit')
-                  else {
+                  if (canSave) {
+                    setNoTaxOk(false)
+                    setConfirm('submit')
+                  } else {
                     toast.error('Fix the highlighted fields first')
                     if (detailsErrors.length > 0) setDetailsOpen(true)
                   }
@@ -1465,11 +1480,9 @@ export default function PurchaseOrderEditor({
             </AlertDialogTitle>
             <AlertDialogDescription>
               {confirm === 'submit'
-                ? `${vendorGroups.length > 1 ? `${vendorGroups.length} POs, one per vendor` : vendorName(vendorGroups[0]?.vendorId ?? '')} · ${formatRupiah(String(total))}. Level 1 approves first, then level 2.`
+                ? `${vendorGroups.length > 1 ? `${vendorGroups.length} POs, one per vendor` : vendorName(vendorGroups[0]?.vendorId ?? '')} · ${formatRupiah(withEstimates && order ? order.estimatedTotal : String(total))}${withEstimates ? ' incl. PPN & estimates' : ''}. Level 1 approves first, then level 2.`
                 : confirm === 'approve'
-                  ? order?.approvalLevel === 1
-                    ? `${order.vendorName} · ${formatRupiah(order.total)}. It then goes to ${order.approver2?.name ?? 'the level 2 approver'}.`
-                    : `${order?.vendorName} · ${formatRupiah(order?.total)}. The PO can then be sent to the vendor.`
+                  ? `${order?.vendorName} · ${formatRupiah(order?.estimatedTotal)}${order && order.estimatedTotal !== order.total ? ` incl. PPN & estimates (goods ${formatRupiah(order.total)})` : ''}${order && !order.taxEstimated ? (order.noTaxConfirmed ? ', no PPN (confirmed by sender)' : ', PPN not estimated') : ''}. ${order?.approvalLevel === 1 ? `It then goes to ${order.approver2?.name ?? 'the level 2 approver'}.` : 'The PO can then be sent to the vendor.'}`
                   : confirm === 'reject'
                     ? 'Purchasing can revise and send it again; both levels approve again.'
                     : confirm === 'cancel'
@@ -1479,6 +1492,22 @@ export default function PurchaseOrderEditor({
                       : 'Its items go back to the open requests.'}
             </AlertDialogDescription>
           </AlertDialogHeader>
+          {confirm === 'submit' && needsNoTaxConfirm ? (
+            <label className="flex items-start gap-2 rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm text-amber-800 dark:text-amber-200">
+              <input
+                type="checkbox"
+                className="mt-0.5"
+                checked={noTaxOk}
+                disabled={busy}
+                onChange={(e) => setNoTaxOk(e.target.checked)}
+              />
+              <span>
+                {vendorGroups.length > 1 ? 'Some of these POs have' : 'This PO has'}{' '}
+                no PPN estimate. Tick if the vendor charges no PPN. If they do,
+                go back, save the draft and add PPN under estimates first.
+              </span>
+            </label>
+          ) : null}
           {confirm === 'reject' || confirm === 'cancel' ? (
             <label className="block space-y-1">
               <span className="text-sm font-medium">Reason</span>
@@ -1501,7 +1530,8 @@ export default function PurchaseOrderEditor({
               disabled={
                 busy ||
                 ((confirm === 'reject' || confirm === 'cancel') &&
-                  !reason.trim())
+                  !reason.trim()) ||
+                (confirm === 'submit' && needsNoTaxConfirm && !noTaxOk)
               }
               onClick={(e) => {
                 e.preventDefault()

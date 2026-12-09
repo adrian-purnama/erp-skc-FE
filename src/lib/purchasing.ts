@@ -310,6 +310,10 @@ export type PurchaseOrderSummary = {
   total: string
   /** Goods + estimated tax / delivery / other (= total when nothing is estimated). */
   estimatedTotal: string
+  /** A tax (PPN) estimate row is on the PO, even at 0%. */
+  taxEstimated: boolean
+  /** Sent without a tax estimate: the sender confirmed the vendor charges no PPN. */
+  noTaxConfirmed: boolean
   lineCount: number
   overBudgetCount: number
   requestId: string
@@ -918,6 +922,8 @@ export type PaymentProof = {
 export type PurchasePayment = PaymentApproval & {
   /** You made this request (may edit, send, cancel). */
   viewerIsOwner: boolean
+  /** Why you may not mark it paid (you requested it or are its payee), or null. */
+  viewerPayBlock: string | null
   id: string
   number: string
   kind: PurchasePaymentKind

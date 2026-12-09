@@ -137,10 +137,15 @@ export default function PurchaseOrderApprovalsForm() {
         cellClassName: 'w-40 text-right tabular-nums',
         cell: (r) => (
           <div>
-            <p className="font-medium">{formatRupiah(r.total)}</p>
+            <p className="font-medium">{formatRupiah(r.estimatedTotal)}</p>
             {r.estimatedTotal !== r.total ? (
               <p className="text-xs text-(--muted)">
-                est. {formatRupiah(r.estimatedTotal)} with additional costs
+                incl. PPN &amp; estimates · goods {formatRupiah(r.total)}
+              </p>
+            ) : null}
+            {!r.taxEstimated && r.status !== 'draft' ? (
+              <p className="text-xs text-(--muted)">
+                {r.noTaxConfirmed ? 'No PPN (confirmed)' : 'PPN not estimated'}
               </p>
             ) : null}
             {r.overBudgetCount > 0 ? (

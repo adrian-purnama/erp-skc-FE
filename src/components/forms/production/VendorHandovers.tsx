@@ -109,8 +109,10 @@ function postBlockers(form: Form, photoCount: number): string[] {
   const out: string[] = []
   if (form.checklist.length === 0) out.push('add a checklist row')
   if (form.checklist.some((c) => c.result === null)) out.push('check every row')
-  if (form.checklist.some((c) => c.result === 'not_ok' && !c.note.trim())) {
-    out.push('add a note to each row marked not OK')
+  if (form.checklist.some((c) => c.result === 'not_ok')) {
+    out.push(
+      'every row must be OK (have the vendor fix it, or accept only the good units)',
+    )
   }
   if (photoCount === 0) out.push('add at least one file')
   return out
@@ -148,6 +150,10 @@ export default function VendorHandovers({
   // Subcon: warn (not block) when the vendor may not have all our material yet.
   const materialShort = order.materialsAtVendor.filter(
     (m) => Number(m.atVendorQty) < Number(m.needQty),
+  )
+  // No approved vendor fee PO means no vendor to take units from.
+  const feeOrdered = order.purchaseOrders.some(
+    (p) => p.vendorFee && p.status === 'approved',
   )
 
   function open(h: ProductionHandover | null) {
@@ -321,7 +327,7 @@ export default function VendorHandovers({
           <h3 className={sectionTitleClassName}>Handovers</h3>
           <p className={cn('text-xs', hintClassName)}>
             Record each delivery from the vendor after checking it. Posting one
-            counts its qty as done.
+            counts its qty as done and receives the vendor fee for those units.
           </p>
         </div>
         {active && canHandover ? (
@@ -329,7 +335,7 @@ export default function VendorHandovers({
             type="button"
             size="sm"
             className="h-8 gap-1.5"
-            disabled={busy || left <= 0}
+            disabled={busy || left <= 0 || !feeOrdered}
             onClick={() => open(null)}
           >
             <Plus className="size-3.5" aria-hidden />
@@ -337,6 +343,13 @@ export default function VendorHandovers({
           </Button>
         ) : null}
       </div>
+
+      {active && canHandover && !feeOrdered ? (
+        <p className="rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm text-amber-800 dark:text-amber-200">
+          Order the vendor fee first. Handovers open once the vendor fee PO is
+          approved.
+        </p>
+      ) : null}
 
       {materialShort.length > 0 ? (
         <p className="rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-800 dark:text-amber-200">

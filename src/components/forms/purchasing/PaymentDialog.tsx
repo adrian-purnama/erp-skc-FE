@@ -200,7 +200,11 @@ export default function PaymentDialog({
   }
 
   const p = payment
-  const canPay = can('purchasing.pay') && p?.status === 'approved'
+  // Whoever asked for the payment (or receives it) can't also mark it paid.
+  const payBlock =
+    can('purchasing.pay') && p?.status === 'approved' ? p.viewerPayBlock : null
+  const canPay =
+    can('purchasing.pay') && p?.status === 'approved' && !p.viewerPayBlock
   // A rejected payment is edited and sent again.
   const editable =
     p?.viewerIsOwner && (p.status === 'draft' || p.status === 'rejected')
@@ -484,6 +488,11 @@ export default function PaymentDialog({
               </div>
             ) : (
               <div className="flex flex-wrap gap-2">
+                {payBlock ? (
+                  <p className="basis-full text-sm text-muted-foreground">
+                    {payBlock}.
+                  </p>
+                ) : null}
                 {canPay ? (
                   <Button
                     type="button"
