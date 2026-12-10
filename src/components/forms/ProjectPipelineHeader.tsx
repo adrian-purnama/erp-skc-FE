@@ -6,6 +6,7 @@ import {
   ChevronRight,
   CircleDashed,
   FileSpreadsheet,
+  ListOrdered,
   LoaderCircle,
   Lock,
   Receipt,
@@ -88,7 +89,7 @@ function formatDelta(n: number): string {
 }
 
 /**
- * One-glance status of Shop Drawing BOQ → RAB → Quotation for a project:
+ * One-glance status of Shop Drawing → BOQ → RAB → Quotation for a project:
  * where the process is, what changed, and what to do next.
  */
 export default function ProjectPipelineHeader({
@@ -169,13 +170,17 @@ export default function ProjectPipelineHeader({
     )
   }
 
-  const { boq, rab, quotation: q, next } = insight
+  const { shopDrawing: sd, boq, rab, quotation: q, next } = insight
+  const sdPct =
+    sd.items > 0
+      ? Math.round(((sd.withFile + sd.withQty) / (sd.items * 2)) * 100)
+      : 0
   const boqPct =
     boq.withFile > 0 ? Math.round((boq.withBoq / boq.withFile) * 100) : 0
 
   return (
     <section
-      aria-label="BOQ, RAB and quotation status"
+      aria-label="Shop drawing, BOQ, RAB and quotation status"
       className="overflow-hidden rounded-lg border border-(--line) bg-white"
     >
       {released ? null : (
@@ -215,12 +220,39 @@ export default function ProjectPipelineHeader({
       <ol
         className={cn(
           'grid gap-px bg-(--line)',
-          q ? 'md:grid-cols-3' : 'md:grid-cols-2',
+          q ? 'md:grid-cols-2 xl:grid-cols-4' : 'md:grid-cols-3',
         )}
       >
         <Stage
           title="Shop Drawing"
           icon={<Ruler className="size-4 text-(--muted)" aria-hidden />}
+          tone={sd.tone}
+          badge={sd.label}
+          active={active === 'shopDrawing'}
+          onClick={() => onSelect('shopDrawing')}
+          progress={
+            sd.items > 0 && sd.tone !== 'ok'
+              ? { pct: sdPct, tone: sd.tone }
+              : null
+          }
+        >
+          <p className="tabular-nums">
+            <span className="font-medium">{sd.items}</span> item
+            {sd.items === 1 ? '' : 's'}
+          </p>
+          {sd.items > sd.withQty ? (
+            <p className="text-amber-800">{sd.items - sd.withQty} without qty</p>
+          ) : null}
+          {sd.items > sd.withFile ? (
+            <p className={hintClassName}>
+              {sd.items - sd.withFile} without a drawing
+            </p>
+          ) : null}
+        </Stage>
+
+        <Stage
+          title="BOQ"
+          icon={<ListOrdered className="size-4 text-(--muted)" aria-hidden />}
           tone={boq.tone}
           badge={boq.label}
           active={active === 'boq'}

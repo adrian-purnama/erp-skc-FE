@@ -45,10 +45,12 @@ import { Route as AuthenticatedDashboardVendorsIndexRouteImport } from './routes
 import { Route as AuthenticatedDashboardWebsiteIndexRouteImport } from './routes/_authenticated/dashboard/website/index'
 import { Route as AuthenticatedDashboardWebsitePostIdRouteImport } from './routes/_authenticated/dashboard/website/$postId'
 import { Route as AuthenticatedDashboardFinancePaymentsIndexRouteImport } from './routes/_authenticated/dashboard/finance/payments/index'
+import { Route as AuthenticatedDashboardInternalBoqIndexRouteImport } from './routes/_authenticated/dashboard/internal/boq/index'
 import { Route as AuthenticatedDashboardInternalProductionIndexRouteImport } from './routes/_authenticated/dashboard/internal/production/index'
 import { Route as AuthenticatedDashboardInternalQuotationIndexRouteImport } from './routes/_authenticated/dashboard/internal/quotation/index'
 import { Route as AuthenticatedDashboardInternalRabIndexRouteImport } from './routes/_authenticated/dashboard/internal/rab/index'
 import { Route as AuthenticatedDashboardInternalShopDrawingBoqIndexRouteImport } from './routes/_authenticated/dashboard/internal/shop-drawing-boq/index'
+import { Route as AuthenticatedDashboardInternalShopDrawingIndexRouteImport } from './routes/_authenticated/dashboard/internal/shop-drawing/index'
 import { Route as AuthenticatedDashboardProjectsProjectIdIndexRouteImport } from './routes/_authenticated/dashboard/projects/$projectId/index'
 import { Route as AuthenticatedDashboardProjectsProjectIdEditRouteImport } from './routes/_authenticated/dashboard/projects/$projectId/edit'
 import { Route as AuthenticatedDashboardPurchasingApprovalsIndexRouteImport } from './routes/_authenticated/dashboard/purchasing/approvals/index'
@@ -265,6 +267,12 @@ const AuthenticatedDashboardFinancePaymentsIndexRoute =
     path: '/finance/payments/',
     getParentRoute: () => AuthenticatedDashboardRouteRoute,
   } as any)
+const AuthenticatedDashboardInternalBoqIndexRoute =
+  AuthenticatedDashboardInternalBoqIndexRouteImport.update({
+    id: '/internal/boq/',
+    path: '/internal/boq/',
+    getParentRoute: () => AuthenticatedDashboardRouteRoute,
+  } as any)
 const AuthenticatedDashboardInternalProductionIndexRoute =
   AuthenticatedDashboardInternalProductionIndexRouteImport.update({
     id: '/internal/production/',
@@ -287,6 +295,12 @@ const AuthenticatedDashboardInternalShopDrawingBoqIndexRoute =
   AuthenticatedDashboardInternalShopDrawingBoqIndexRouteImport.update({
     id: '/internal/shop-drawing-boq/',
     path: '/internal/shop-drawing-boq/',
+    getParentRoute: () => AuthenticatedDashboardRouteRoute,
+  } as any)
+const AuthenticatedDashboardInternalShopDrawingIndexRoute =
+  AuthenticatedDashboardInternalShopDrawingIndexRouteImport.update({
+    id: '/internal/shop-drawing/',
+    path: '/internal/shop-drawing/',
     getParentRoute: () => AuthenticatedDashboardRouteRoute,
   } as any)
 const AuthenticatedDashboardProjectsProjectIdIndexRoute =
@@ -463,10 +477,12 @@ export interface FileRoutesByFullPath {
   '/dashboard/purchasing/requests/$requestId': typeof AuthenticatedDashboardPurchasingRequestsRequestIdRoute
   '/dashboard/purchasing/requests/new': typeof AuthenticatedDashboardPurchasingRequestsNewRoute
   '/dashboard/finance/payments/': typeof AuthenticatedDashboardFinancePaymentsIndexRoute
+  '/dashboard/internal/boq/': typeof AuthenticatedDashboardInternalBoqIndexRoute
   '/dashboard/internal/production/': typeof AuthenticatedDashboardInternalProductionIndexRoute
   '/dashboard/internal/quotation/': typeof AuthenticatedDashboardInternalQuotationIndexRoute
   '/dashboard/internal/rab/': typeof AuthenticatedDashboardInternalRabIndexRoute
   '/dashboard/internal/shop-drawing-boq/': typeof AuthenticatedDashboardInternalShopDrawingBoqIndexRoute
+  '/dashboard/internal/shop-drawing/': typeof AuthenticatedDashboardInternalShopDrawingIndexRoute
   '/dashboard/projects/$projectId/': typeof AuthenticatedDashboardProjectsProjectIdIndexRoute
   '/dashboard/purchasing/approvals/': typeof AuthenticatedDashboardPurchasingApprovalsIndexRoute
   '/dashboard/purchasing/invoices/': typeof AuthenticatedDashboardPurchasingInvoicesIndexRoute
@@ -521,10 +537,12 @@ export interface FileRoutesByTo {
   '/dashboard/purchasing/requests/$requestId': typeof AuthenticatedDashboardPurchasingRequestsRequestIdRoute
   '/dashboard/purchasing/requests/new': typeof AuthenticatedDashboardPurchasingRequestsNewRoute
   '/dashboard/finance/payments': typeof AuthenticatedDashboardFinancePaymentsIndexRoute
+  '/dashboard/internal/boq': typeof AuthenticatedDashboardInternalBoqIndexRoute
   '/dashboard/internal/production': typeof AuthenticatedDashboardInternalProductionIndexRoute
   '/dashboard/internal/quotation': typeof AuthenticatedDashboardInternalQuotationIndexRoute
   '/dashboard/internal/rab': typeof AuthenticatedDashboardInternalRabIndexRoute
   '/dashboard/internal/shop-drawing-boq': typeof AuthenticatedDashboardInternalShopDrawingBoqIndexRoute
+  '/dashboard/internal/shop-drawing': typeof AuthenticatedDashboardInternalShopDrawingIndexRoute
   '/dashboard/projects/$projectId': typeof AuthenticatedDashboardProjectsProjectIdIndexRoute
   '/dashboard/purchasing/approvals': typeof AuthenticatedDashboardPurchasingApprovalsIndexRoute
   '/dashboard/purchasing/invoices': typeof AuthenticatedDashboardPurchasingInvoicesIndexRoute
@@ -585,10 +603,12 @@ export interface FileRoutesById {
   '/_authenticated/dashboard/purchasing/requests/$requestId': typeof AuthenticatedDashboardPurchasingRequestsRequestIdRoute
   '/_authenticated/dashboard/purchasing/requests/new': typeof AuthenticatedDashboardPurchasingRequestsNewRoute
   '/_authenticated/dashboard/finance/payments/': typeof AuthenticatedDashboardFinancePaymentsIndexRoute
+  '/_authenticated/dashboard/internal/boq/': typeof AuthenticatedDashboardInternalBoqIndexRoute
   '/_authenticated/dashboard/internal/production/': typeof AuthenticatedDashboardInternalProductionIndexRoute
   '/_authenticated/dashboard/internal/quotation/': typeof AuthenticatedDashboardInternalQuotationIndexRoute
   '/_authenticated/dashboard/internal/rab/': typeof AuthenticatedDashboardInternalRabIndexRoute
   '/_authenticated/dashboard/internal/shop-drawing-boq/': typeof AuthenticatedDashboardInternalShopDrawingBoqIndexRoute
+  '/_authenticated/dashboard/internal/shop-drawing/': typeof AuthenticatedDashboardInternalShopDrawingIndexRoute
   '/_authenticated/dashboard/projects/$projectId/': typeof AuthenticatedDashboardProjectsProjectIdIndexRoute
   '/_authenticated/dashboard/purchasing/approvals/': typeof AuthenticatedDashboardPurchasingApprovalsIndexRoute
   '/_authenticated/dashboard/purchasing/invoices/': typeof AuthenticatedDashboardPurchasingInvoicesIndexRoute
@@ -648,10 +668,12 @@ export interface FileRouteTypes {
     | '/dashboard/purchasing/requests/$requestId'
     | '/dashboard/purchasing/requests/new'
     | '/dashboard/finance/payments/'
+    | '/dashboard/internal/boq/'
     | '/dashboard/internal/production/'
     | '/dashboard/internal/quotation/'
     | '/dashboard/internal/rab/'
     | '/dashboard/internal/shop-drawing-boq/'
+    | '/dashboard/internal/shop-drawing/'
     | '/dashboard/projects/$projectId/'
     | '/dashboard/purchasing/approvals/'
     | '/dashboard/purchasing/invoices/'
@@ -706,10 +728,12 @@ export interface FileRouteTypes {
     | '/dashboard/purchasing/requests/$requestId'
     | '/dashboard/purchasing/requests/new'
     | '/dashboard/finance/payments'
+    | '/dashboard/internal/boq'
     | '/dashboard/internal/production'
     | '/dashboard/internal/quotation'
     | '/dashboard/internal/rab'
     | '/dashboard/internal/shop-drawing-boq'
+    | '/dashboard/internal/shop-drawing'
     | '/dashboard/projects/$projectId'
     | '/dashboard/purchasing/approvals'
     | '/dashboard/purchasing/invoices'
@@ -769,10 +793,12 @@ export interface FileRouteTypes {
     | '/_authenticated/dashboard/purchasing/requests/$requestId'
     | '/_authenticated/dashboard/purchasing/requests/new'
     | '/_authenticated/dashboard/finance/payments/'
+    | '/_authenticated/dashboard/internal/boq/'
     | '/_authenticated/dashboard/internal/production/'
     | '/_authenticated/dashboard/internal/quotation/'
     | '/_authenticated/dashboard/internal/rab/'
     | '/_authenticated/dashboard/internal/shop-drawing-boq/'
+    | '/_authenticated/dashboard/internal/shop-drawing/'
     | '/_authenticated/dashboard/projects/$projectId/'
     | '/_authenticated/dashboard/purchasing/approvals/'
     | '/_authenticated/dashboard/purchasing/invoices/'
@@ -1046,6 +1072,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedDashboardFinancePaymentsIndexRouteImport
       parentRoute: typeof AuthenticatedDashboardRouteRoute
     }
+    '/_authenticated/dashboard/internal/boq/': {
+      id: '/_authenticated/dashboard/internal/boq/'
+      path: '/internal/boq'
+      fullPath: '/dashboard/internal/boq/'
+      preLoaderRoute: typeof AuthenticatedDashboardInternalBoqIndexRouteImport
+      parentRoute: typeof AuthenticatedDashboardRouteRoute
+    }
     '/_authenticated/dashboard/internal/production/': {
       id: '/_authenticated/dashboard/internal/production/'
       path: '/internal/production'
@@ -1072,6 +1105,13 @@ declare module '@tanstack/react-router' {
       path: '/internal/shop-drawing-boq'
       fullPath: '/dashboard/internal/shop-drawing-boq/'
       preLoaderRoute: typeof AuthenticatedDashboardInternalShopDrawingBoqIndexRouteImport
+      parentRoute: typeof AuthenticatedDashboardRouteRoute
+    }
+    '/_authenticated/dashboard/internal/shop-drawing/': {
+      id: '/_authenticated/dashboard/internal/shop-drawing/'
+      path: '/internal/shop-drawing'
+      fullPath: '/dashboard/internal/shop-drawing/'
+      preLoaderRoute: typeof AuthenticatedDashboardInternalShopDrawingIndexRouteImport
       parentRoute: typeof AuthenticatedDashboardRouteRoute
     }
     '/_authenticated/dashboard/projects/$projectId/': {
@@ -1287,10 +1327,12 @@ interface AuthenticatedDashboardRouteRouteChildren {
   AuthenticatedDashboardPurchasingRequestsRequestIdRoute: typeof AuthenticatedDashboardPurchasingRequestsRequestIdRoute
   AuthenticatedDashboardPurchasingRequestsNewRoute: typeof AuthenticatedDashboardPurchasingRequestsNewRoute
   AuthenticatedDashboardFinancePaymentsIndexRoute: typeof AuthenticatedDashboardFinancePaymentsIndexRoute
+  AuthenticatedDashboardInternalBoqIndexRoute: typeof AuthenticatedDashboardInternalBoqIndexRoute
   AuthenticatedDashboardInternalProductionIndexRoute: typeof AuthenticatedDashboardInternalProductionIndexRoute
   AuthenticatedDashboardInternalQuotationIndexRoute: typeof AuthenticatedDashboardInternalQuotationIndexRoute
   AuthenticatedDashboardInternalRabIndexRoute: typeof AuthenticatedDashboardInternalRabIndexRoute
   AuthenticatedDashboardInternalShopDrawingBoqIndexRoute: typeof AuthenticatedDashboardInternalShopDrawingBoqIndexRoute
+  AuthenticatedDashboardInternalShopDrawingIndexRoute: typeof AuthenticatedDashboardInternalShopDrawingIndexRoute
   AuthenticatedDashboardPurchasingApprovalsIndexRoute: typeof AuthenticatedDashboardPurchasingApprovalsIndexRoute
   AuthenticatedDashboardPurchasingInvoicesIndexRoute: typeof AuthenticatedDashboardPurchasingInvoicesIndexRoute
   AuthenticatedDashboardPurchasingOrdersIndexRoute: typeof AuthenticatedDashboardPurchasingOrdersIndexRoute
@@ -1352,6 +1394,8 @@ const AuthenticatedDashboardRouteRouteChildren: AuthenticatedDashboardRouteRoute
       AuthenticatedDashboardPurchasingRequestsNewRoute,
     AuthenticatedDashboardFinancePaymentsIndexRoute:
       AuthenticatedDashboardFinancePaymentsIndexRoute,
+    AuthenticatedDashboardInternalBoqIndexRoute:
+      AuthenticatedDashboardInternalBoqIndexRoute,
     AuthenticatedDashboardInternalProductionIndexRoute:
       AuthenticatedDashboardInternalProductionIndexRoute,
     AuthenticatedDashboardInternalQuotationIndexRoute:
@@ -1360,6 +1404,8 @@ const AuthenticatedDashboardRouteRouteChildren: AuthenticatedDashboardRouteRoute
       AuthenticatedDashboardInternalRabIndexRoute,
     AuthenticatedDashboardInternalShopDrawingBoqIndexRoute:
       AuthenticatedDashboardInternalShopDrawingBoqIndexRoute,
+    AuthenticatedDashboardInternalShopDrawingIndexRoute:
+      AuthenticatedDashboardInternalShopDrawingIndexRoute,
     AuthenticatedDashboardPurchasingApprovalsIndexRoute:
       AuthenticatedDashboardPurchasingApprovalsIndexRoute,
     AuthenticatedDashboardPurchasingInvoicesIndexRoute:

@@ -921,7 +921,7 @@ export default function ProjectShopDrawingPanel({
           }
           return (
             <Link
-              to="/dashboard/internal/shop-drawing-boq"
+              to="/dashboard/internal/boq"
               search={{
                 projectId,
                 itemId: item.id,

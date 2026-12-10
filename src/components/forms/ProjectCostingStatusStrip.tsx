@@ -11,7 +11,7 @@ import type { ProjectRab } from '#/lib/project'
 import { buttonOutlineClassName, hintClassName } from '#/lib/ui-classes'
 import { cn } from '#/lib/utils'
 
-type Surface = 'rab' | 'boq'
+type Surface = 'rab' | 'boq' | 'shopDrawing'
 
 type Props = {
   projectId: string
@@ -25,7 +25,7 @@ type Props = {
 }
 
 /**
- * Shared lock / change chrome for RAB and Shop Drawing BOQ.
+ * Shared lock / change chrome for Shop Drawing, BOQ and RAB.
  * Same vocabulary on both screens; cross-link to the other step.
  */
 export default function ProjectCostingStatusStrip({
@@ -80,7 +80,7 @@ export default function ProjectCostingStatusStrip({
               </span>
             ) : state === 'draft' ? (
               <span className={hintClassName}>
-                Fill Shop Drawing BOQ and RAB prices, then lock on RAB.
+                Fill BOQs and RAB prices, then lock on RAB.
               </span>
             ) : null}
           </div>
@@ -103,7 +103,7 @@ export default function ProjectCostingStatusStrip({
           ) : null}
           {surface === 'rab' && projectId && state === 'change' ? (
             <Link
-              to="/dashboard/internal/shop-drawing-boq"
+              to="/dashboard/internal/boq"
               search={{ projectId }}
               className={cn(
                 buttonOutlineClassName,

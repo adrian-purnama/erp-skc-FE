@@ -82,10 +82,18 @@ export const ROOT_MAIN_MENU: RootMenuNode[] = [
         label: 'Internal',
         children: [
           {
-            id: 'internal-shop-drawing-boq',
-            label: 'Shop Drawing BOQ',
-            to: '/dashboard/internal/shop-drawing-boq',
-            match: '/dashboard/internal/shop-drawing-boq',
+            id: 'internal-shop-drawing',
+            label: 'Shop Drawing',
+            to: '/dashboard/internal/shop-drawing',
+            match: '/dashboard/internal/shop-drawing',
+            permission: 'project.view',
+            carryProjectId: true,
+          },
+          {
+            id: 'internal-boq',
+            label: 'BOQ',
+            to: '/dashboard/internal/boq',
+            match: '/dashboard/internal/boq',
             permission: 'project.view',
             carryProjectId: true,
           },

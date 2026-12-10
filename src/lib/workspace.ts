@@ -91,7 +91,7 @@ export function taskLink(task: WorkTask):
   | { to: '/dashboard/tender/documents'; search: { projectId: string } }
   | { to: '/dashboard/tender/calendar'; search: { projectId: string } }
   | {
-      to: '/dashboard/internal/shop-drawing-boq'
+      to: '/dashboard/internal/shop-drawing'
       search: { projectId: string }
     } {
   if (task.kind === 'spk') {
@@ -99,14 +99,14 @@ export function taskLink(task: WorkTask):
   }
   if (task.kind === 'shopDrawing') {
     return {
-      to: '/dashboard/internal/shop-drawing-boq',
+      to: '/dashboard/internal/shop-drawing',
       search: { projectId: task.projectId },
     }
   }
   // Content sits on the Internal page; other documents on Tender.
   if (task.kind === 'document' && task.ref === 'content') {
     return {
-      to: '/dashboard/internal/shop-drawing-boq',
+      to: '/dashboard/internal/shop-drawing',
       search: { projectId: task.projectId },
     }
   }

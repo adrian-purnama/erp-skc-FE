@@ -1,12 +1,23 @@
 import type { ProjectRab, ProjectShopDrawingItem } from '#/lib/project'
 import type { QuotationOverview, QuotationSummary } from '#/lib/quotation'
 
-export type PipelineStage = 'boq' | 'rab' | 'quotation'
+export type PipelineStage = 'shopDrawing' | 'boq' | 'rab' | 'quotation'
 export type PipelineTone = 'idle' | 'progress' | 'ok' | 'warn' | 'locked'
+
+export type ShopDrawingInsight = {
+  tone: PipelineTone
+  label: string
+  items: number
+  /** Items with a current drawing file. */
+  withFile: number
+  /** Items with a qty (quoted on the quotation, multiplied by the BOQ). */
+  withQty: number
+}
 
 export type BoqInsight = {
   tone: PipelineTone
   label: string
+  /** Items that need a BOQ (outsource items without one do not). */
   items: number
   withFile: number
   withBoq: number
@@ -56,6 +67,7 @@ export type NextStep = {
 }
 
 export type PipelineInsight = {
+  shopDrawing: ShopDrawingInsight
   boq: BoqInsight
   rab: RabInsight
   quotation: QuotationInsight | null
@@ -88,15 +100,34 @@ export function buildPipelineInsight(input: {
       : 'draft'
   const frozen = rabStatus === 'locked'
 
-  // BOQ
-  const withFile = items.filter((i) => i.current).length
-  const withBoq = items.filter((i) => i.current?.hasBoq).length
+  // Shop Drawing
+  const allWithFile = items.filter((i) => i.current).length
+  const withQty = items.filter((i) => Boolean(i.makeQty)).length
+  const shopDrawing: ShopDrawingInsight = {
+    tone: 'idle',
+    label: 'Not started',
+    items: items.length,
+    withFile: allWithFile,
+    withQty,
+  }
+  if (items.length > 0) {
+    const complete = allWithFile === items.length && withQty === items.length
+    shopDrawing.tone = complete ? 'ok' : 'progress'
+    shopDrawing.label = complete ? 'Complete' : 'Partial'
+  }
+
+  // BOQ: outsource items need none unless one was written.
+  const boqItems = items.filter(
+    (i) => !(i.makeType === 'outsource' && !i.current?.hasBoq),
+  )
+  const withFile = boqItems.filter((i) => i.current).length
+  const withBoq = boqItems.filter((i) => i.current?.hasBoq).length
   const missing = withFile - withBoq
   const boqDiff = rab?.changeDiff?.boqDiff ?? []
   const boq: BoqInsight = {
     tone: 'idle',
     label: 'Not started',
-    items: items.length,
+    items: boqItems.length,
     withFile,
     withBoq,
     missing,
@@ -110,10 +141,10 @@ export function buildPipelineInsight(input: {
   } else if (rabStatus === 'change') {
     boq.tone = 'warn'
     boq.label = 'Editing in change'
-  } else if (items.length === 0) {
+  } else if (withBoq === 0) {
     boq.tone = 'idle'
     boq.label = 'Not started'
-  } else if (missing > 0 || withFile < items.length) {
+  } else if (missing > 0 || withFile < boqItems.length) {
     boq.tone = 'progress'
     boq.label = 'Partial'
   } else {
@@ -196,14 +227,16 @@ export function buildPipelineInsight(input: {
   }
 
   return {
+    shopDrawing,
     boq,
     rab: rabInsight,
     quotation: quotationInsight,
-    next: nextStep(boq, rabInsight, quotationInsight),
+    next: nextStep(shopDrawing, boq, rabInsight, quotationInsight),
   }
 }
 
 function nextStep(
+  sd: ShopDrawingInsight,
   boq: BoqInsight,
   rab: RabInsight,
   q: QuotationInsight | null,
@@ -216,18 +249,25 @@ function nextStep(
     }
   }
   if (rab.status !== 'locked') {
-    if (boq.items === 0) {
+    if (sd.items === 0) {
       return {
         tone: 'idle',
-        stage: 'boq',
-        text: 'Add shop drawing items and upload their files.',
+        stage: 'shopDrawing',
+        text: 'Add shop drawing items with their qty and upload their files.',
       }
     }
-    if (boq.withFile < boq.items) {
+    if (sd.withQty < sd.items) {
       return {
         tone: 'progress',
-        stage: 'boq',
-        text: `Upload files for ${plural(boq.items - boq.withFile, 'item')}.`,
+        stage: 'shopDrawing',
+        text: `Set the qty for ${plural(sd.items - sd.withQty, 'item')}.`,
+      }
+    }
+    if (sd.withFile < sd.items) {
+      return {
+        tone: 'progress',
+        stage: 'shopDrawing',
+        text: `Upload files for ${plural(sd.items - sd.withFile, 'item')}.`,
       }
     }
     if (boq.missing > 0) {

@@ -11,8 +11,7 @@ import {
 import toast from 'react-hot-toast'
 import { changeKindBadgeClass } from '#/components/forms/costingStatus'
 import ProjectCostingStatusStrip from '#/components/forms/ProjectCostingStatusStrip'
-import ProjectDocumentsPanel from '#/components/forms/ProjectDocumentsPanel'
-import ProjectShopDrawingPanel from '#/components/forms/ProjectShopDrawingPanel'
+import ShopDrawingBoqItemList from '#/components/forms/ShopDrawingBoqItemList'
 import TenderProjectPicker from '#/components/forms/TenderProjectPicker'
 import ShopDrawingBoqLinesEditor, {
   BoqStackHeader,
@@ -42,7 +41,6 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '#/components/ui/tabs'
 import { useAuth } from '#/context/authContext'
 import { apiFetch, apiUploadWithProgress } from '#/lib/api'
 import type { ItemCategoryOut } from '#/lib/itemMaster'
-import { INTERNAL_DOCUMENT_KINDS } from '#/lib/project'
 import type {
   ProjectRab,
   ProjectShopDrawingBoq,
@@ -916,12 +914,12 @@ export default function ShopDrawingBoqForm({
           </Link>
         ) : null}
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h1 className={pageTitleClassName}>Shop Drawing BOQ</h1>
+          <h1 className={pageTitleClassName}>BOQ</h1>
           <div className="w-full max-w-md min-w-[16rem] sm:w-auto sm:flex-1">
             <TenderProjectPicker
               projectId={projectId ?? ''}
               onProjectIdChange={(next) => onProjectIdChange(next || undefined)}
-              ariaLabel="Shop Drawing BOQ project"
+              ariaLabel="BOQ project"
             />
           </div>
         </div>
@@ -937,24 +935,10 @@ export default function ShopDrawingBoqForm({
 
       {!projectId ? (
         <p className={hintClassName}>
-          Choose a project to edit Shop Drawing BOQs.
+          Choose a project to write its BOQs.
         </p>
       ) : !itemId ? (
-        <div className="space-y-4">
-          <ProjectDocumentsPanel
-            projectId={projectId}
-            canManage={canManage}
-            kinds={INTERNAL_DOCUMENT_KINDS}
-          />
-          <ProjectShopDrawingPanel
-            projectId={projectId}
-            canManage={canManage}
-            onChanged={() => {
-              void reloadSummary()
-              void reloadOverview()
-            }}
-          />
-        </div>
+        <ShopDrawingBoqItemList projectId={projectId} canManage={canManage} />
       ) : loadingSummary ? (
         <p className={cn('flex items-center gap-2 text-sm', hintClassName)}>
           <LoaderCircle className="size-3.5 animate-spin" aria-hidden />

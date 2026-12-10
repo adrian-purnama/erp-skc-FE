@@ -1225,7 +1225,7 @@ export default function ProjectRabForm({
               {b.kind === 'added' ? '+' : '−'}
               {b.kind === 'added' ? (
                 <Link
-                  to="/dashboard/internal/shop-drawing-boq"
+                  to="/dashboard/internal/boq"
                   search={{
                     projectId,
                     itemId: b.shopDrawingItemId,
@@ -1581,7 +1581,7 @@ export default function ProjectRabForm({
                   <p className={cn('text-sm', hintClassName)}>
                     {reviewChangesOnly
                       ? 'No materials changed in this draft.'
-                      : 'No materials yet. Fill Shop Drawing BOQ first.'}
+                      : 'No materials yet. Write the BOQs first.'}
                   </p>
                 ) : estimateSections.every(
                     (group) => group.rows.length === 0,
@@ -1713,7 +1713,7 @@ export default function ProjectRabForm({
             <TabsContent value="labour" className="mt-4 space-y-4">
               {labourDrawings.length === 0 && unlinkedLabour.length === 0 ? (
                 <p className={cn('text-sm', hintClassName)}>
-                  No shop drawing items yet. Fill Shop Drawing BOQ first, then
+                  No shop drawing items yet. Add them on Shop Drawing first, then
                   add labour per item here.
                 </p>
               ) : (

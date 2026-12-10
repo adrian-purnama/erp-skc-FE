@@ -12,6 +12,7 @@ import ProjectProductionReleaseButton from '#/components/forms/production/Projec
 import ProjectQuotationForm from '#/components/forms/ProjectQuotationForm'
 import ProjectRabForm from '#/components/forms/ProjectRabForm'
 import ProjectShopDrawingPanel from '#/components/forms/ProjectShopDrawingPanel'
+import ShopDrawingBoqItemList from '#/components/forms/ShopDrawingBoqItemList'
 import ProjectSideNavPanel from '#/components/forms/ProjectSideNavPanel'
 import ProjectHeader from '#/components/forms/ProjectHeader'
 import { Tabs, TabsContent } from '#/components/ui/tabs'
@@ -54,7 +55,7 @@ export default function ProjectDashboard({ projectId }: Props) {
   const [project, setProject] = useState<ProjectDetail | null>(null)
   const [statusSaving, setStatusSaving] = useState(false)
   const [activePhase, setActivePhase] = useState<ProjectPhase>('tender')
-  const [internalTab, setInternalTab] = useState<PipelineStage>('boq')
+  const [internalTab, setInternalTab] = useState<PipelineStage>('shopDrawing')
   const [pipelineKey, setPipelineKey] = useState(0)
   const bumpPipeline = useCallback(() => setPipelineKey((k) => k + 1), [])
 
@@ -301,7 +302,7 @@ export default function ProjectDashboard({ projectId }: Props) {
               value={internalTab}
               onValueChange={(v) => setInternalTab(v as PipelineStage)}
             >
-              <TabsContent value="boq" className="space-y-4">
+              <TabsContent value="shopDrawing" className="space-y-4">
                 <ProjectDocumentsPanel
                   projectId={project.id}
                   canManage={canManage}
@@ -311,6 +312,13 @@ export default function ProjectDashboard({ projectId }: Props) {
                   projectId={project.id}
                   canManage={canManage}
                   onChanged={bumpPipeline}
+                />
+              </TabsContent>
+              <TabsContent value="boq">
+                <ShopDrawingBoqItemList
+                  projectId={project.id}
+                  canManage={canManage}
+                  refreshKey={pipelineKey}
                 />
               </TabsContent>
               <TabsContent value="rab">
