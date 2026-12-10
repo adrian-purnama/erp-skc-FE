@@ -37,7 +37,7 @@ import { Input } from '#/components/ui/input'
 import { apiDownload, apiFetch, apiUploadWithProgress } from '#/lib/api'
 import {
   PROJECT_DOCUMENT_KIND_LABELS,
-  PROJECT_DOCUMENT_KINDS,
+  TENDER_DOCUMENT_KINDS,
   PROJECT_DOCUMENT_MAX_BYTES,
   type ProjectDocument,
   type ProjectDocumentKind,
@@ -49,6 +49,8 @@ import { cn } from '#/lib/utils'
 type Props = {
   projectId: string
   canManage: boolean
+  /** Which document cards to show; the Tender set by default. */
+  kinds?: readonly ProjectDocumentKind[]
 }
 
 function formatBytes(n: number): string {
@@ -89,7 +91,11 @@ function auditDeletedLine(doc: {
   return `Deleted at ${formatWhen(doc.deletedAt)} by ${doc.deletedByName || 'Unknown'}`
 }
 
-export default function ProjectDocumentsPanel({ projectId, canManage }: Props) {
+export default function ProjectDocumentsPanel({
+  projectId,
+  canManage,
+  kinds = TENDER_DOCUMENT_KINDS,
+}: Props) {
   const [loading, setLoading] = useState(true)
   const [groups, setGroups] = useState<ProjectDocumentsByKind[]>([])
   const [historyKind, setHistoryKind] = useState<ProjectDocumentKind | null>(
@@ -338,12 +344,14 @@ export default function ProjectDocumentsPanel({ projectId, canManage }: Props) {
   return (
     <section>
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-        {PROJECT_DOCUMENT_KINDS.map((kind) => {
+        {kinds.map((kind) => {
           const group = byKind.get(kind)
           const current = group?.current ?? null
           const versions = group?.versions ?? []
           const Icon =
-            kind === 'siteSurvey' || kind === 'meetingMinutes'
+            kind === 'siteSurvey' ||
+            kind === 'meetingMinutes' ||
+            kind === 'kopShopDrawing'
               ? FileText
               : FileSpreadsheet
           const kindBusy = busyKind === kind

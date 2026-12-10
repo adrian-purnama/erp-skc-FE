@@ -21,6 +21,8 @@ export type QuotationLine = {
   costUnitPrice: string
   unitPrice: string
   priceOverridden: boolean
+  /** False while no locked RAB costs this line: no cost, the price is typed. */
+  costKnown: boolean
   lineTotal: string
   /** Issued: snapshot. Draft: the shop drawing item's current category. */
   category: string | null
@@ -94,7 +96,10 @@ export function formatSignedRupiah(amount: string): string {
 }
 
 export type QuotationTotals = {
+  /** Σ known line costs. */
   costTotal: string
+  /** Every line has a RAB cost; otherwise cost and margin are partial. */
+  costComplete: boolean
   subtotal: string
   discountAmount: string
   taxBase: string
@@ -110,7 +115,8 @@ export type QuotationSummary = {
   revision: number
   quotationNumber: string
   status: QuotationStatus
-  rabRevision: number
+  /** RAB revision the lines were costed from; null = priced by hand before the RAB was locked. */
+  rabRevision: number | null
   grandTotal: string
   createdAt: string | null
   createdBy: ProjectRabUserRef | null
@@ -122,7 +128,8 @@ export type QuotationSummary = {
 
 /** An issued / superseded / won quotation compared with today's RAB (excl. PPN). */
 export type QuotationRabRisk = {
-  currentRabRevision: number
+  /** Null while no RAB is locked. */
+  currentRabRevision: number | null
   outdated: boolean
   costNow: string | null
   marginNow: string | null
@@ -238,7 +245,8 @@ export type QuotationOverview = {
   projectId: string
   rabStatus: 'none' | 'draft' | 'locked'
   rabChangeDraftOpen: boolean
-  currentRabRevision: number
+  /** Null while no RAB is locked (quotations are priced by hand). */
+  currentRabRevision: number | null
   createBlockedReason: string | null
   revisions: QuotationSummary[]
 }

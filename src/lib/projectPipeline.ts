@@ -43,9 +43,10 @@ export type QuotationInsight = {
   won: QuotationSummary | null
   draft: QuotationSummary | null
   revisions: number
-  /** Latest issued (or the draft) is based on an older RAB revision. */
+  /** Latest issued (or the draft) is based on an older RAB revision, or priced before the lock. */
   outdated: boolean
-  currentRabRevision: number
+  /** Null while no RAB is locked. */
+  currentRabRevision: number | null
 }
 
 export type NextStep = {
@@ -168,8 +169,9 @@ export function buildPipelineInsight(input: {
     const basis = draft ?? latestIssued
     const outdated =
       quotation.rabStatus === 'locked' &&
+      current !== null &&
       basis !== null &&
-      basis.rabRevision < current
+      (basis.rabRevision === null || basis.rabRevision < current)
     quotationInsight = {
       tone: 'idle',
       label: 'None yet',

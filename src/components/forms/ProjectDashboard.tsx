@@ -25,6 +25,7 @@ import { useAuth } from '#/context/authContext'
 import { useSideNav } from '#/context/sideNavContext'
 import { apiFetch } from '#/lib/api'
 import {
+  INTERNAL_DOCUMENT_KINDS,
   PROJECT_PHASE_LABELS,
   phaseForStatus,
   type ProjectCloseReason,
@@ -226,6 +227,10 @@ export default function ProjectDashboard({ projectId }: Props) {
                 projectId={project.id}
                 canManage={canManage}
               />
+              <ProjectLooseFilesPanel
+                projectId={project.id}
+                canManage={canManage}
+              />
             </section>
             <section className="space-y-3">
               <h2 className={sectionTitleClassName}>Calendar</h2>
@@ -297,9 +302,10 @@ export default function ProjectDashboard({ projectId }: Props) {
               onValueChange={(v) => setInternalTab(v as PipelineStage)}
             >
               <TabsContent value="boq" className="space-y-4">
-                <ProjectLooseFilesPanel
+                <ProjectDocumentsPanel
                   projectId={project.id}
                   canManage={canManage}
+                  kinds={INTERNAL_DOCUMENT_KINDS}
                 />
                 <ProjectShopDrawingPanel
                   projectId={project.id}

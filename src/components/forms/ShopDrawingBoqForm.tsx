@@ -11,7 +11,7 @@ import {
 import toast from 'react-hot-toast'
 import { changeKindBadgeClass } from '#/components/forms/costingStatus'
 import ProjectCostingStatusStrip from '#/components/forms/ProjectCostingStatusStrip'
-import ProjectLooseFilesPanel from '#/components/forms/ProjectLooseFilesPanel'
+import ProjectDocumentsPanel from '#/components/forms/ProjectDocumentsPanel'
 import ProjectShopDrawingPanel from '#/components/forms/ProjectShopDrawingPanel'
 import TenderProjectPicker from '#/components/forms/TenderProjectPicker'
 import ShopDrawingBoqLinesEditor, {
@@ -42,6 +42,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '#/components/ui/tabs'
 import { useAuth } from '#/context/authContext'
 import { apiFetch, apiUploadWithProgress } from '#/lib/api'
 import type { ItemCategoryOut } from '#/lib/itemMaster'
+import { INTERNAL_DOCUMENT_KINDS } from '#/lib/project'
 import type {
   ProjectRab,
   ProjectShopDrawingBoq,
@@ -208,7 +209,11 @@ export default function ShopDrawingBoqForm({
   const [itemId, setItemId] = useState(itemIdProp ?? '')
   const [fileId, setFileId] = useState(fileIdProp ?? '')
   const [boqId, setBoqId] = useState<string | null>(null)
-  const [makeQty, setMakeQty] = useState('1')
+  /** Qty a saved BOQ carries (a copy of the item's). */
+  const [boqQty, setBoqQty] = useState('')
+  // The qty lives on the shop drawing item; every BOQ multiplies by it.
+  const makeQty =
+    summary.find((s) => s.itemId === itemId)?.makeQty ?? boqQty
   const [mockupApproveDate, setMockupApproveDate] = useState('')
   const [section, setSection] = useState('main')
   const [contentFrozen, setContentFrozen] = useState(false)
@@ -235,7 +240,7 @@ export default function ShopDrawingBoqForm({
   function resetBoqDraft() {
     const empty = emptyBoqState()
     setBoqId(null)
-    setMakeQty('1')
+    setBoqQty('')
     setMockupApproveDate('')
     setContentFrozen(false)
     setParts(empty.parts)
@@ -483,7 +488,7 @@ export default function ShopDrawingBoqForm({
           return
         }
         setBoqId(data.id)
-        setMakeQty(data.makeQty)
+        setBoqQty(data.makeQty)
         setMockupApproveDate(data.mockupApproveDate ?? '')
         setContentFrozen(Boolean(data.contentFrozen))
         setParts(
@@ -648,6 +653,10 @@ export default function ShopDrawingBoqForm({
       toast.error('RAB is locked — open a change on RAB, then edit BOQ')
       return
     }
+    if (!makeQty) {
+      toast.error("Set this item's qty on the shop drawing list first")
+      return
+    }
     setSaving(true)
     try {
       const response = await apiFetch<ProjectShopDrawingBoq>(
@@ -657,7 +666,6 @@ export default function ShopDrawingBoqForm({
           body: JSON.stringify({
             shopDrawingItemId: itemId,
             shopDrawingFileId: fileId,
-            makeQty,
             mockupApproveDate: mockupApproveDate.trim()
               ? mockupApproveDate.trim()
               : null,
@@ -704,7 +712,7 @@ export default function ShopDrawingBoqForm({
           : 'BOQ saved',
       )
       setBoqId(response.data.id)
-      setMakeQty(response.data.makeQty)
+      setBoqQty(response.data.makeQty)
       setMockupApproveDate(response.data.mockupApproveDate ?? '')
       setContentFrozen(Boolean(response.data.contentFrozen))
       void reloadRab()
@@ -933,7 +941,11 @@ export default function ShopDrawingBoqForm({
         </p>
       ) : !itemId ? (
         <div className="space-y-4">
-          <ProjectLooseFilesPanel projectId={projectId} canManage={canManage} />
+          <ProjectDocumentsPanel
+            projectId={projectId}
+            canManage={canManage}
+            kinds={INTERNAL_DOCUMENT_KINDS}
+          />
           <ProjectShopDrawingPanel
             projectId={projectId}
             canManage={canManage}
@@ -1019,25 +1031,26 @@ export default function ShopDrawingBoqForm({
                   ) : null}
                 </div>
               </div>
-              <label className="space-y-1.5">
+              <div className="space-y-1.5">
                 <span
-                  className="text-sm font-medium"
-                  title="How many finished units to make. Totals are qty per unit × this."
+                  className="block text-sm font-medium"
+                  title="Set on the shop drawing list. Totals are qty per unit × this."
                 >
                   Make qty
                 </span>
-                <Input
-                  id="shop-drawing-boq-make-qty"
-                  value={makeQty}
-                  onChange={(e) => setMakeQty(e.target.value)}
-                  disabled={
-                    !canManage || loadingBoq || !fileId || contentFrozen
-                  }
-                  inputMode="decimal"
-                  placeholder="1"
-                  className="h-9"
-                />
-              </label>
+                {makeQty ? (
+                  <p
+                    id="shop-drawing-boq-make-qty"
+                    className="flex h-9 items-center text-base font-semibold tabular-nums"
+                  >
+                    {makeQty} pcs
+                  </p>
+                ) : (
+                  <p className="flex h-9 items-center text-sm text-amber-800">
+                    Not set: set it on the shop drawing list
+                  </p>
+                )}
+              </div>
               <label className="space-y-1.5">
                 <span className="text-sm font-medium">Mockup approved</span>
                 <Input

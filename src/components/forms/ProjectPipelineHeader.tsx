@@ -316,13 +316,14 @@ export default function ProjectPipelineHeader({
               <p className={hintClassName}>
                 {rab.status === 'locked'
                   ? 'Ready to create R1'
-                  : 'Needs a locked RAB'}
+                  : 'Can be priced by hand before the RAB'}
               </p>
             )}
             {q.latest ? (
               <p className={hintClassName}>
-                Based on RAB rev{' '}
-                {(q.draft ?? q.latestIssued ?? q.latest).rabRevision}
+                {(q.draft ?? q.latestIssued ?? q.latest).rabRevision === null
+                  ? 'Priced by hand (no RAB)'
+                  : `Based on RAB rev ${(q.draft ?? q.latestIssued ?? q.latest).rabRevision}`}
               </p>
             ) : null}
             {q.outdated ? (

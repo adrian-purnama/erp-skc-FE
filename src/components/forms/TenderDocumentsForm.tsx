@@ -1,4 +1,5 @@
 import ProjectDocumentsPanel from '#/components/forms/ProjectDocumentsPanel'
+import ProjectLooseFilesPanel from '#/components/forms/ProjectLooseFilesPanel'
 import TenderProjectPicker from '#/components/forms/TenderProjectPicker'
 import { useAuth } from '#/context/authContext'
 import {
@@ -30,9 +31,7 @@ export default function TenderDocumentsForm({
       </div>
 
       <div className="max-w-md space-y-2">
-        <p className={metaTextClassName}>
-          Project
-        </p>
+        <p className={metaTextClassName}>Project</p>
         <TenderProjectPicker
           projectId={projectId ?? ''}
           onProjectIdChange={(next) => onProjectIdChange(next || undefined)}
@@ -41,7 +40,10 @@ export default function TenderDocumentsForm({
       </div>
 
       {projectId ? (
-        <ProjectDocumentsPanel projectId={projectId} canManage={canManage} />
+        <div className="space-y-6">
+          <ProjectDocumentsPanel projectId={projectId} canManage={canManage} />
+          <ProjectLooseFilesPanel projectId={projectId} canManage={canManage} />
+        </div>
       ) : (
         <p className={hintClassName}>Choose a project to view documents.</p>
       )}

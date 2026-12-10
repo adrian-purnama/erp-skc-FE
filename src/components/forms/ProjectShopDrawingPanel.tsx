@@ -21,6 +21,7 @@ import {
   Ruler,
   Trash2,
   Upload,
+  UserRound,
   X,
 } from 'lucide-react'
 import {
@@ -45,6 +46,20 @@ import {
   DialogHeader,
   DialogTitle,
 } from '#/components/ui/dialog'
+import {
+  FilePlanLine,
+  SHOP_DRAWING_FILE_KIND_LABELS,
+  ShopDrawingPlanDialog,
+} from '#/components/forms/ShopDrawingFilePlan'
+import type { ShopDrawingPlanTarget } from '#/components/forms/ShopDrawingFilePlan'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectSeparator,
+  SelectTrigger,
+  SelectValue,
+} from '#/components/ui/select'
 import ListTable, {
   ListChip,
   ListSearchInput,
@@ -112,6 +127,94 @@ function BoqBadge({
   )
 }
 
+/**
+ * The item's qty (pcs to make), typed straight in the list. Quotations quote
+ * it and its BOQ multiplies by it. Locked RAB: read-only until a change is open.
+ */
+function QtyCell({
+  item,
+  projectId,
+  editable,
+  lockedHint,
+  onSaved,
+}: {
+  item: ProjectShopDrawingItem
+  projectId: string
+  editable: boolean
+  lockedHint: string | null
+  onSaved: () => Promise<void>
+}) {
+  const saved = item.makeQty ?? ''
+  const [value, setValue] = useState(saved)
+  const [busy, setBusy] = useState(false)
+  useEffect(() => setValue(saved), [saved])
+
+  async function save() {
+    const next = value.trim()
+    if (next === saved) return
+    setBusy(true)
+    try {
+      const response = await apiFetch<ProjectShopDrawingItem>(
+        `/project/${projectId}/shop-drawing/items/${item.id}`,
+        {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            code: item.code,
+            name: item.name,
+            dimension: item.dimension,
+            category: item.category,
+            mockupApproveDate: item.mockupApproveDate,
+            makeType: item.makeType,
+            makeQty: next || null,
+          }),
+        },
+      )
+      if (!response.success) {
+        toast.error(response.message || 'Failed to save qty')
+        setValue(saved)
+        return
+      }
+      await onSaved()
+    } catch {
+      toast.error('Unable to reach the server')
+      setValue(saved)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  if (!editable) {
+    return saved ? (
+      <span className="tabular-nums" title={lockedHint ?? undefined}>
+        {saved}
+      </span>
+    ) : (
+      <BoqBadge tone="warn" label="Not set" />
+    )
+  }
+  return (
+    <input
+      aria-label={`Qty for ${item.label}`}
+      inputMode="decimal"
+      value={value}
+      disabled={busy}
+      placeholder="Set qty"
+      onClick={stopRowClick}
+      onChange={(e) => setValue(e.target.value)}
+      onBlur={() => void save()}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter') e.currentTarget.blur()
+        if (e.key === 'Escape') setValue(saved)
+      }}
+      className={cn(
+        'h-8 w-20 rounded-md border bg-transparent px-2 text-sm tabular-nums',
+        saved ? 'border-(--line)' : 'border-amber-300 bg-amber-50',
+      )}
+    />
+  )
+}
+
 function formatBytes(n: number): string {
   if (n < 1024) return `${n} B`
   if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`
@@ -135,6 +238,38 @@ function formatWhen(iso: string | null): string {
 }
 
 const UNCATEGORIZED = 'Uncategorized'
+
+/** PIC filter: all, gaps to fill, fully assigned, or one person (`user:<id>`). */
+type PicFilter =
+  | 'all'
+  | 'anyNone'
+  | 'drawingNone'
+  | 'productionNone'
+  | 'assigned'
+  | `user:${string}`
+
+const PIC_FILTER_LABELS: Record<
+  Exclude<PicFilter, `user:${string}`>,
+  string
+> = {
+  all: 'All PICs',
+  anyNone: 'Missing a PIC',
+  drawingNone: 'Drawing: no PIC',
+  productionNone: 'Produksi: no PIC',
+  assigned: 'Both files assigned',
+}
+
+function matchesPicFilter(item: ProjectShopDrawingItem, f: PicFilter): boolean {
+  const d = item.drawingPlan.picUserId
+  const p = item.productionPlan.picUserId
+  if (f === 'all') return true
+  if (f === 'anyNone') return !d || !p
+  if (f === 'drawingNone') return !d
+  if (f === 'productionNone') return !p
+  if (f === 'assigned') return Boolean(d && p)
+  const userId = f.slice('user:'.length)
+  return d === userId || p === userId
+}
 
 function auditUploadedLine(doc: ProjectShopDrawingFile): string {
   return `Uploaded at ${formatWhen(doc.uploadedAt)} by ${doc.uploadedByName || 'Unknown'}`
@@ -300,6 +435,11 @@ export default function ProjectShopDrawingPanel({
   const [nameBusy, setNameBusy] = useState(false)
 
   const [loadCount, setLoadCount] = useState(0)
+  const [picFilter, setPicFilter] = useState<PicFilter>('all')
+  const [selectedIds, setSelectedIds] = useState<ReadonlySet<string>>(new Set())
+  const [planTarget, setPlanTarget] = useState<ShopDrawingPlanTarget | null>(
+    null,
+  )
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -406,9 +546,7 @@ export default function ProjectShopDrawingPanel({
         ? mockupApproveDateDraft.trim()
         : null,
       makeType: makeTypeDraft,
-      ...(makeTypeDraft === 'outsource'
-        ? { makeQty: makeQtyDraft.trim() || null }
-        : {}),
+      makeQty: makeQtyDraft.trim() || null,
     }
     setNameBusy(true)
     try {
@@ -611,11 +749,34 @@ export default function ProjectShopDrawingPanel({
     [items],
   )
 
+  /** People who are PIC of any file here, for the PIC filter. */
+  const picPeople = useMemo(() => {
+    const byId = new Map<string, string>()
+    for (const item of items) {
+      for (const plan of [item.drawingPlan, item.productionPlan]) {
+        if (plan.picUserId) {
+          byId.set(plan.picUserId, plan.picName ?? 'Unknown user')
+        }
+      }
+    }
+    return [...byId].sort((a, b) => a[1].localeCompare(b[1]))
+  }, [items])
+
+  // Drop selections of items that are gone after a reload.
+  useEffect(() => {
+    setSelectedIds((prev) => {
+      const live = new Set(items.map((i) => i.id))
+      const next = new Set([...prev].filter((id) => live.has(id)))
+      return next.size === prev.size ? prev : next
+    })
+  }, [items])
+
   const filtered = useMemo(() => {
     const q = debounced.trim().toLowerCase()
+    const byPic = items.filter((item) => matchesPicFilter(item, picFilter))
     const matched = !q
-      ? items
-      : items.filter((item) => {
+      ? byPic
+      : byPic.filter((item) => {
           if (item.label.toLowerCase().includes(q)) return true
           if (item.dimension.toLowerCase().includes(q)) return true
           if (item.category?.toLowerCase().includes(q)) return true
@@ -633,11 +794,11 @@ export default function ProjectShopDrawingPanel({
       if (!b.category) return -1
       return a.category.localeCompare(b.category)
     })
-  }, [items, debounced, groupByCategory])
+  }, [items, debounced, groupByCategory, picFilter])
 
   useEffect(() => {
     setPage(1)
-  }, [debounced, groupByCategory])
+  }, [debounced, groupByCategory, picFilter])
 
   const {
     pageItems,
@@ -704,17 +865,41 @@ export default function ProjectShopDrawingPanel({
           item.dimension || <span className={hintClassName}>—</span>,
       },
       {
+        header: 'Qty',
+        icon: Hash,
+        cellClassName: 'whitespace-nowrap',
+        cell: (item) => {
+          const lockedWithBoq =
+            rab?.status === 'locked' &&
+            !rab.changeDraft &&
+            item.versions.some((v) => v.hasBoq)
+          return (
+            <QtyCell
+              item={item}
+              projectId={projectId}
+              editable={canManage && !item.removedInChange && !lockedWithBoq}
+              lockedHint={
+                lockedWithBoq
+                  ? 'RAB is locked: open a change to change the qty'
+                  : null
+              }
+              onSaved={load}
+            />
+          )
+        },
+      },
+      {
         header: 'BOQ',
         icon: ListOrdered,
         cellClassName: 'whitespace-nowrap',
         cell: (item) => {
           const current = item.current
-          // Outsource needs no BOQ: its qty is set on the item.
+          // Outsource needs no BOQ: the vendor makes it.
           if (item.makeType === 'outsource' && !current?.hasBoq) {
-            return item.makeQty ? (
-              <BoqBadge tone="ok" label={`Qty ${item.makeQty}`} />
-            ) : (
-              <BoqBadge tone="warn" label="Set qty" />
+            return (
+              <span className={cn('text-sm', hintClassName)}>
+                No BOQ needed
+              </span>
             )
           }
           if (!current) {
@@ -814,6 +999,42 @@ export default function ProjectShopDrawingPanel({
         },
       },
       {
+        header: 'PIC · plan',
+        icon: UserRound,
+        cellClassName: 'w-[19rem] max-w-[19rem]',
+        cell: (item) => (
+          // Fixed width so a long PIC name truncates instead of widening the table.
+          <div
+            className="w-[18rem]"
+            onClick={stopRowClick}
+            onKeyDown={stopRowClick}
+          >
+            {(['drawing', 'production'] as const).map((kind) => {
+              const plan =
+                kind === 'drawing' ? item.drawingPlan : item.productionPlan
+              return (
+                <FilePlanLine
+                  key={kind}
+                  plan={plan}
+                  shortLabel={kind === 'drawing' ? 'Drawing' : 'Produksi'}
+                  fileLabel={`${SHOP_DRAWING_FILE_KIND_LABELS[kind]} of ${item.label}`}
+                  canManage={canManage}
+                  onEdit={() =>
+                    setPlanTarget({
+                      mode: 'single',
+                      itemId: item.id,
+                      itemLabel: item.label,
+                      fileKind: kind,
+                      plan,
+                    })
+                  }
+                />
+              )
+            })}
+          </div>
+        ),
+      },
+      {
         header: '',
         cellClassName: 'w-10 text-right',
         cell: (item) =>
@@ -859,7 +1080,7 @@ export default function ProjectShopDrawingPanel({
           ) : null,
       },
     ],
-    [busyItemId, canManage, projectId, rab, groupByCategory, fileKind],
+    [busyItemId, canManage, projectId, rab, groupByCategory, fileKind, load],
   )
 
   const uploading = busyItemId !== null
@@ -882,6 +1103,61 @@ export default function ProjectShopDrawingPanel({
         refreshKey={loadCount}
         onImported={() => void load()}
       />
+      {canManage && selectedIds.size > 0 ? (
+        <div
+          className="flex flex-wrap items-center gap-2 rounded-lg border border-(--line) bg-(--surface) px-3 py-2"
+          role="region"
+          aria-label="Selected items"
+        >
+          <span className="text-sm font-medium">
+            {selectedIds.size} {selectedIds.size === 1 ? 'item' : 'items'}{' '}
+            selected
+          </span>
+          <Button
+            type="button"
+            size="sm"
+            className="gap-1.5"
+            onClick={() =>
+              setPlanTarget({ mode: 'bulk', itemIds: [...selectedIds] })
+            }
+          >
+            <UserRound className="size-3.5" aria-hidden />
+            Assign PIC and plan
+          </Button>
+          {filtered.some((i) => !selectedIds.has(i.id)) ? (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() =>
+                setSelectedIds(
+                  new Set([...selectedIds, ...filtered.map((i) => i.id)]),
+                )
+              }
+            >
+              Select all {filtered.length} shown
+            </Button>
+          ) : null}
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="ml-auto"
+            onClick={() => setSelectedIds(new Set())}
+          >
+            Clear selection
+          </Button>
+        </div>
+      ) : null}
+      <ShopDrawingPlanDialog
+        projectId={projectId}
+        target={planTarget}
+        onClose={() => setPlanTarget(null)}
+        onSaved={() => {
+          if (planTarget?.mode === 'bulk') setSelectedIds(new Set())
+          void load()
+        }}
+      />
       <ListTable
         addAction={
           canManage ? { label: 'Add item', onClick: openCreateItem } : undefined
@@ -894,6 +1170,34 @@ export default function ProjectShopDrawingPanel({
               placeholder="Filter by item, category or filename…"
               aria-label="Filter Shop Drawing items"
             />
+            <Select
+              value={picFilter}
+              onValueChange={(v) => setPicFilter(v as PicFilter)}
+            >
+              <SelectTrigger
+                className="h-9 w-48 shrink-0"
+                aria-label="Filter by PIC"
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {(
+                  Object.keys(PIC_FILTER_LABELS) as Array<
+                    keyof typeof PIC_FILTER_LABELS
+                  >
+                ).map((k) => (
+                  <SelectItem key={k} value={k}>
+                    {PIC_FILTER_LABELS[k]}
+                  </SelectItem>
+                ))}
+                {picPeople.length > 0 ? <SelectSeparator /> : null}
+                {picPeople.map(([id, name]) => (
+                  <SelectItem key={id} value={`user:${id}`}>
+                    {name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
             {categories.length > 0 ? (
               <Button
                 type="button"
@@ -912,17 +1216,22 @@ export default function ProjectShopDrawingPanel({
         groupBy={
           groupByCategory ? (item) => item.category ?? UNCATEGORIZED : undefined
         }
+        selection={
+          canManage
+            ? { selected: selectedIds, onChange: setSelectedIds }
+            : undefined
+        }
         loading={loading}
         loadingLabel="Loading Shop Drawing…"
         empty={
-          debounced.trim()
+          debounced.trim() || picFilter !== 'all'
             ? 'No items match the current filter.'
             : 'No Shop Drawing items yet. Add an item, then upload a file.'
         }
         columns={columns}
         rows={pageItems}
         rowKey={(item) => item.id}
-        minWidthClassName="min-w-[1040px]"
+        minWidthClassName="min-w-[1280px]"
         onRowClick={onSelectItem}
         pagination={{
           page: safePage,
@@ -1053,29 +1362,30 @@ export default function ProjectShopDrawingPanel({
               })}
             </div>
             {makeTypeDraft === 'outsource' ? (
-              <div className="space-y-2">
-                <p className={cn('text-xs', hintClassName)}>
-                  No BOQ needed: set the qty here. Add the vendor fee in the RAB
-                  as a labour line on this item.
-                </p>
-                <label className="block space-y-1.5">
-                  <span className="text-sm font-medium">Qty (pcs)</span>
-                  <input
-                    inputMode="decimal"
-                    value={makeQtyDraft}
-                    disabled={nameBusy}
-                    onChange={(e) => setMakeQtyDraft(e.target.value)}
-                    placeholder="e.g. 10"
-                    className="w-full rounded-md border border-(--line) bg-transparent px-3 py-2 text-sm tabular-nums"
-                  />
-                </label>
-              </div>
+              <p className={cn('text-xs', hintClassName)}>
+                No BOQ needed. Add the vendor fee in the RAB as a labour line
+                on this item.
+              </p>
             ) : makeTypeDraft === 'subcon' ? (
               <p className={cn('text-xs', hintClassName)}>
                 Add the vendor fee in the RAB as a labour line on this item.
               </p>
             ) : null}
           </div>
+          <label className="block space-y-1.5">
+            <span className="text-sm font-medium">Qty (pcs)</span>
+            <input
+              inputMode="decimal"
+              value={makeQtyDraft}
+              disabled={nameBusy}
+              onChange={(e) => setMakeQtyDraft(e.target.value)}
+              placeholder="e.g. 10"
+              className="w-full rounded-md border border-(--line) bg-transparent px-3 py-2 text-sm tabular-nums"
+            />
+            <span className={cn('block text-xs', hintClassName)}>
+              Quoted on the quotation; the BOQ multiplies by it.
+            </span>
+          </label>
           <label className="block space-y-1.5">
             <span className="text-sm font-medium">
               Mockup approve date{' '}

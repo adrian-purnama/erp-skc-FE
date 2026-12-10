@@ -200,7 +200,7 @@ function PlanDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-4">
+        <div className="min-w-0 space-y-4">
           <div className="space-y-1.5">
             <p className="text-sm text-(--muted)">PIC</p>
             <ProductionPicPicker

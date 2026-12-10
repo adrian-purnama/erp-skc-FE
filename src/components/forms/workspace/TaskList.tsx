@@ -1,6 +1,12 @@
 import { useState } from 'react'
 import { Link } from '@tanstack/react-router'
-import { ArrowRight, CalendarDays, Factory, FileText } from 'lucide-react'
+import {
+  ArrowRight,
+  CalendarDays,
+  Factory,
+  FileText,
+  PencilRuler,
+} from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { Button } from '#/components/ui/button'
 import { hintClassName } from '#/lib/ui-classes'
@@ -18,6 +24,7 @@ const KIND_ICONS: Record<WorkTaskKind, LucideIcon> = {
   spk: Factory,
   document: FileText,
   event: CalendarDays,
+  shopDrawing: PencilRuler,
 }
 
 const GROUPS: WorkTaskState[] = ['overdue', 'active', 'upcoming', 'unscheduled']

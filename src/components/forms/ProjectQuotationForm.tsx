@@ -753,7 +753,7 @@ export default function ProjectQuotationForm({
                   void mutate(
                     `/quotation/${quotation.id}/resync`,
                     { method: 'POST' },
-                    'Resynced from RAB',
+                    'Lines refreshed',
                   )
                 }
                 onIssue={canIssue ? () => requestIssue('issue') : undefined}
@@ -777,7 +777,9 @@ export default function ProjectQuotationForm({
             ) : (
               <p className={cn('text-sm', hintClassName)}>
                 {overview.revisions.length === 0
-                  ? 'Lock the RAB, then create the first quotation revision.'
+                  ? overview.rabStatus === 'locked'
+                    ? 'Create the first revision: priced from the locked RAB.'
+                    : 'Create the first revision: one line per shop drawing item with a qty, prices typed by hand. Lock the RAB later and resync to see costs.'
                   : 'Select a revision.'}
               </p>
             )}
@@ -1074,13 +1076,16 @@ function QuotationDetail({
       return next
     })
   }
+  const unpriced = q.lines.filter((l) => !(Number(l.unitPrice) > 0))
   const issueBlocked = dirty
     ? 'Save your changes before issuing.'
     : q.rabOutdated
       ? 'Resync from RAB before issuing.'
-      : !q.validUntil
-        ? 'Set “Valid until” and save before issuing — the client link expires on that date.'
-        : null
+      : unpriced.length > 0
+        ? `Type a price on every line before issuing (${unpriced.length} without a price).`
+        : !q.validUntil
+          ? 'Set “Valid until” and save before issuing — the client link expires on that date.'
+          : null
 
   const termOptions = useMemo(() => {
     const opts = terms
@@ -1124,7 +1129,9 @@ function QuotationDetail({
             {q.issuedAt
               ? `Issued ${formatCostingWhen(q.issuedAt)}`
               : 'Not issued yet'}
-            {` · from RAB rev ${q.rabRevision}`}
+            {q.rabRevision === null
+              ? ' · priced by hand (no RAB yet)'
+              : ` · from RAB rev ${q.rabRevision}`}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -1202,7 +1209,9 @@ function QuotationDetail({
                 onClick={onResync}
               >
                 <RefreshCw className="size-3.5" aria-hidden />
-                Resync from RAB
+                {q.rabRevision === null && !q.rabOutdated
+                  ? 'Refresh items'
+                  : 'Resync from RAB'}
               </Button>
               <Button
                 type="button"
@@ -1242,7 +1251,9 @@ function QuotationDetail({
       {q.rabOutdated ? (
         <p className="flex items-center gap-2 rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm text-amber-800 dark:text-amber-200">
           <AlertTriangle className="size-4 shrink-0" aria-hidden />
-          The RAB has a newer committed revision. Resync before issuing.
+          {q.rabRevision === null
+            ? 'The RAB is locked now. Resync to see its costs next to your prices before issuing; typed prices are kept.'
+            : 'The RAB has a newer committed revision. Resync before issuing.'}
         </p>
       ) : null}
 
@@ -1584,6 +1595,17 @@ function QuotationKeyNumbers({ quotation: q }: { quotation: Quotation }) {
           {formatRupiah(q.totals.grandTotal)}
         </dd>
       </div>
+      {!q.totals.costComplete ? (
+        <div className="min-w-0 bg-white px-4 py-3">
+          <dt className={cn('text-sm', hintClassName)}>Margin · internal</dt>
+          <dd className="mt-0.5 text-xl font-semibold">—</dd>
+          <dd className={cn('text-sm', hintClassName)}>
+            {q.rabRevision === null
+              ? 'No RAB cost yet'
+              : 'Some lines have no RAB cost'}
+          </dd>
+        </div>
+      ) : (
       <div className="min-w-0 bg-white px-4 py-3">
         <dt className={cn('text-sm', hintClassName)}>
           {margin < 0 ? 'Loss' : 'Margin'} · internal
@@ -1600,6 +1622,7 @@ function QuotationKeyNumbers({ quotation: q }: { quotation: Quotation }) {
           {formatRupiah(q.totals.margin)}
         </dd>
       </div>
+      )}
       <div className="min-w-0 bg-white px-4 py-3">
         <dt className={cn('text-sm', hintClassName)}>Valid until</dt>
         <dd className="mt-0.5 text-lg font-medium break-words">
@@ -1644,6 +1667,22 @@ function RabRiskNotice({
 
 /** Internal only: how much of the price is RAB cost vs margin (never printed). */
 function MarginInsight({ quotation: q }: { quotation: Quotation }) {
+  if (!q.totals.costComplete) {
+    const missing = q.lines.filter((l) => !l.costKnown).length
+    return (
+      <section
+        className="w-full max-w-md space-y-1 rounded-md border border-(--line) p-4 text-sm"
+        aria-label="Margin insight"
+      >
+        <p className="font-medium">Margin not known yet · internal</p>
+        <p className={hintClassName}>
+          {q.rabRevision === null
+            ? 'Prices are typed by hand. Lock the RAB and resync to see cost and margin next to them.'
+            : `${missing} line${missing === 1 ? ' has' : 's have'} no RAB cost (no BOQ or labour). Add it in a RAB change and resync.`}
+        </p>
+      </section>
+    )
+  }
   const cost = Number(q.totals.costTotal)
   const sell = Number(q.totals.taxBase)
   const margin = Number(q.totals.margin)
@@ -1732,22 +1771,25 @@ function QuotationLineRow({
   busy: boolean
   onPatch: (patch: QuotationLinePatch) => Promise<Quotation | null>
 }) {
+  // A line waiting for a typed price starts empty instead of "0".
+  const savedPrice =
+    !line.costKnown && !(Number(line.unitPrice) > 0) ? '' : line.unitPrice
   const [description, setDescription] = useState(line.description)
   const [uom, setUom] = useState(line.uom)
-  const [price, setPrice] = useState(line.unitPrice)
+  const [price, setPrice] = useState(savedPrice)
 
   useEffect(() => {
     setDescription(line.description)
     setUom(line.uom)
-    setPrice(line.unitPrice)
-  }, [line])
+    setPrice(savedPrice)
+  }, [line, savedPrice])
 
   const commit = (patch: QuotationLinePatch) => {
     void onPatch(patch).then((next) => {
       if (next) return
       setDescription(line.description)
       setUom(line.uom)
-      setPrice(line.unitPrice)
+      setPrice(savedPrice)
     })
   }
 
@@ -1805,7 +1847,11 @@ function QuotationLineRow({
         )}
       </td>
       <td className={cn('px-3 py-2 text-right tabular-nums', hintClassName)}>
-        {formatRupiah(line.costUnitPrice)}
+        {line.costKnown ? (
+          formatRupiah(line.costUnitPrice)
+        ) : (
+          <span title="No locked RAB costs this line yet">no RAB</span>
+        )}
       </td>
       <td className="px-3 py-2 text-right">
         {editable ? (
@@ -1814,7 +1860,7 @@ function QuotationLineRow({
               value={price}
               onValueChange={setPrice}
               onBlur={() => {
-                if (price === line.unitPrice) return
+                if (price === savedPrice) return
                 commit({ unitPrice: price === '' ? null : price })
               }}
               wrapperClassName="w-40"
@@ -1822,7 +1868,7 @@ function QuotationLineRow({
               disabled={busy}
               aria-label={`Line ${index} unit price`}
             />
-            {line.priceOverridden ? (
+            {line.priceOverridden && line.costKnown ? (
               <Button
                 type="button"
                 variant="ghost"
@@ -1839,8 +1885,10 @@ function QuotationLineRow({
         ) : (
           <span className="tabular-nums">{formatRupiah(line.unitPrice)}</span>
         )}
-        {line.priceOverridden ? (
+        {line.priceOverridden && line.costKnown ? (
           <span className={cn('block text-xs', hintClassName)}>manual</span>
+        ) : !line.costKnown && !(Number(line.unitPrice) > 0) ? (
+          <span className="block text-xs text-amber-800">type a price</span>
         ) : null}
       </td>
       <td className="px-3 py-2 text-right tabular-nums">

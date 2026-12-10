@@ -28,6 +28,11 @@ function pendingRows(preview: BoqExcelPreview | null): BoqExcelRow[] {
   return preview?.rows.filter((r) => r.status !== 'same') ?? []
 }
 
+/** Rows that can be imported now (a locked RAB blocks some qty changes). */
+function pickable(rows: BoqExcelRow[]): string[] {
+  return rows.filter((r) => !r.qtyBlocked).map((r) => r.code)
+}
+
 function StatusBadge({ status }: { status: BoqExcelRow['status'] }) {
   if (status === 'same') return null
   return (
@@ -81,7 +86,7 @@ export default function BoqExcelImport({
   if (!preview.recognized) {
     return (
       <p className="text-sm text-(--muted)">
-        {source} is not in the BOQ template layout (Kode, Nama, Dimensi), so it
+        {source} is not in the BOQ template layout (Kode, Nama, Dimensi, Qty), so it
         can’t create items. Download the template from Tender → BOQ Excel.
       </p>
     )
@@ -98,7 +103,7 @@ export default function BoqExcelImport({
   }
 
   function openReview() {
-    setPicked(new Set(pending.map((r) => r.code)))
+    setPicked(new Set(pickable(pending)))
     setOpen(true)
   }
 
@@ -138,7 +143,9 @@ export default function BoqExcelImport({
     (r) => r.status === 'new' && picked.has(r.code),
   ).length
   const pickedChanged = picked.size - pickedNew
-  const allPicked = picked.size === pending.length
+  const pickableCodes = pickable(pending)
+  const allPicked =
+    pickableCodes.length > 0 && picked.size === pickableCodes.length
 
   return (
     <>
@@ -179,7 +186,8 @@ export default function BoqExcelImport({
             <DialogTitle>Items from {source}</DialogTitle>
             <DialogDescription>
               Matched to Shop Drawing items by kode. New kodes are created;
-              changed ones get the new name and dimension.
+              changed ones get the new name, dimension and qty. An empty Qty
+              keeps the item&rsquo;s qty.
               {sameCount > 0
                 ? ` ${sameCount} already ${sameCount === 1 ? 'matches' : 'match'}.`
                 : ''}
@@ -187,7 +195,7 @@ export default function BoqExcelImport({
           </DialogHeader>
 
           <div className="rounded-md border border-(--line)">
-            <div className="grid grid-cols-[2rem_6rem_minmax(0,1fr)_minmax(0,11rem)] items-center gap-3 border-b border-(--line) bg-(--surface) px-3 py-2 text-sm font-medium">
+            <div className="grid grid-cols-[2rem_6rem_minmax(0,1fr)_minmax(0,9rem)_5.5rem] items-center gap-3 border-b border-(--line) bg-(--surface) px-3 py-2 text-sm font-medium">
               {canManage ? (
                 <Checkbox
                   checked={allPicked}
@@ -195,7 +203,7 @@ export default function BoqExcelImport({
                   onCheckedChange={(c) =>
                     setPicked(
                       c === true
-                        ? new Set(pending.map((r) => r.code))
+                        ? new Set(pickableCodes)
                         : new Set(),
                     )
                   }
@@ -207,6 +215,7 @@ export default function BoqExcelImport({
               <span>Kode</span>
               <span>Nama</span>
               <span>Dimensi</span>
+              <span>Qty</span>
             </div>
             <ul className="max-h-[50vh] overflow-y-auto">
               {pending.map((r) => {
@@ -214,16 +223,20 @@ export default function BoqExcelImport({
                   r.status === 'changed' && r.currentName !== r.name
                 const dimChanged =
                   r.status === 'changed' && r.currentDimension !== r.dimension
+                const qtyChanged =
+                  r.status === 'changed' &&
+                  r.qty !== null &&
+                  r.currentQty !== r.qty
                 return (
                   <li
                     key={r.code}
-                    className="grid grid-cols-[2rem_6rem_minmax(0,1fr)_minmax(0,11rem)] items-start gap-3 border-b border-(--line) px-3 py-2 text-sm last:border-b-0"
+                    className="grid grid-cols-[2rem_6rem_minmax(0,1fr)_minmax(0,9rem)_5.5rem] items-start gap-3 border-b border-(--line) px-3 py-2 text-sm last:border-b-0"
                   >
                     {canManage ? (
                       <Checkbox
                         className="mt-0.5"
                         checked={picked.has(r.code)}
-                        disabled={saving}
+                        disabled={saving || r.qtyBlocked !== null}
                         onCheckedChange={(c) =>
                           setPicked((prev) => {
                             const next = new Set(prev)
@@ -254,6 +267,25 @@ export default function BoqExcelImport({
                       {dimChanged ? (
                         <span className="block text-(--muted) line-through">
                           {r.currentDimension || '—'}
+                        </span>
+                      ) : null}
+                    </span>
+                    <span className="min-w-0">
+                      {r.qty === null ? (
+                        <span className="block text-(--muted)">
+                          {r.currentQty ?? '—'}
+                        </span>
+                      ) : (
+                        <span className="block">{r.qty}</span>
+                      )}
+                      {qtyChanged ? (
+                        <span className="block text-(--muted) line-through">
+                          {r.currentQty ?? 'not set'}
+                        </span>
+                      ) : null}
+                      {r.qtyBlocked ? (
+                        <span className="block text-amber-700 dark:text-amber-400">
+                          {r.qtyBlocked}
                         </span>
                       ) : null}
                     </span>

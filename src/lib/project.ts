@@ -90,6 +90,7 @@ export const PROJECT_DOCUMENT_KINDS = [
   'bboq',
   'siteSurvey',
   'meetingMinutes',
+  'kopShopDrawing',
 ] as const
 export type ProjectDocumentKind = (typeof PROJECT_DOCUMENT_KINDS)[number]
 
@@ -100,7 +101,17 @@ export const PROJECT_DOCUMENT_KIND_LABELS: Record<ProjectDocumentKind, string> =
     bboq: 'BOQ Excel',
     siteSurvey: 'Site Survey',
     meetingMinutes: 'Minutes of Meeting',
+    kopShopDrawing: 'Kop Shop Drawing',
   }
+
+/** Document cards on the Tender page (everything but Content). */
+export const TENDER_DOCUMENT_KINDS: readonly ProjectDocumentKind[] =
+  PROJECT_DOCUMENT_KINDS.filter((k) => k !== 'content')
+
+/** Document cards on the Internal (shop drawing) page. */
+export const INTERNAL_DOCUMENT_KINDS: readonly ProjectDocumentKind[] = [
+  'content',
+]
 
 /** Non-versioned project file repos (any type, soft-delete + audit). */
 export const PROJECT_LOOSE_FILE_KINDS = ['shopDrawingMap'] as const
@@ -296,10 +307,15 @@ export type BoqExcelRow = {
   code: string
   name: string
   dimension: string
+  /** Qty from the sheet; null when the cell is empty (the item keeps its qty). */
+  qty: string | null
   status: 'new' | 'changed' | 'same'
   itemId: string | null
   currentName: string | null
   currentDimension: string | null
+  currentQty: string | null
+  /** Why this row's qty cannot be imported now (RAB locked); null when it can. */
+  qtyBlocked: string | null
 }
 
 export type BoqExcelPreview = {
@@ -327,15 +343,27 @@ export type ProjectShopDrawingItem = {
   mockupApproveDate: string | null
   /** Who makes it (a tag); outsource needs no BOQ and File Produksi is optional. */
   makeType: 'inhouse' | 'subcon' | 'outsource'
-  /** Outsource make qty (no BOQ); null otherwise or when unset. */
+  /** Pcs to make; quoted on the quotation and multiplied by the BOQ. Null = not set. */
   makeQty: string | null
   current: ProjectShopDrawingFile | null
   versions: ProjectShopDrawingFile[]
   /** File Produksi (CNC / cutting files), versioned like the drawing. */
   productionCurrent: ProjectShopDrawingFile | null
   productionVersions: ProjectShopDrawingFile[]
+  /** PIC + plan of the drawing; done at its first upload. */
+  drawingPlan: ShopDrawingFilePlan
+  /** PIC + plan of File Produksi; done at its first upload. */
+  productionPlan: ShopDrawingFilePlan
   /** Removed in the open RAB change; deleted when the change is committed. */
   removedInChange: boolean
+}
+
+/** The item files that can get a PIC. */
+export type ShopDrawingFileKind = 'drawing' | 'production'
+
+export type ShopDrawingFilePlan = ProjectDocumentPlan & {
+  /** First upload of this file on the item (ISO), or null. */
+  realizedAt: string | null
 }
 
 export type ProjectShopDrawingBoqLineInputs = {
@@ -466,6 +494,8 @@ export type ProjectShopDrawingBoqVersionSummary = {
 export type ProjectShopDrawingBoqItemSummary = {
   itemId: string
   name: string
+  /** The item's qty (set on the shop drawing list); the BOQ multiplies by it. */
+  makeQty: string | null
   versions: ProjectShopDrawingBoqVersionSummary[]
 }
 

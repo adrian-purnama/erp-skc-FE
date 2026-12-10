@@ -4,7 +4,7 @@ import {
   ymdInJakarta,
 } from '#/lib/projectCalendar'
 
-export type WorkTaskKind = 'spk' | 'document' | 'event'
+export type WorkTaskKind = 'spk' | 'document' | 'event' | 'shopDrawing'
 export type WorkTaskState = 'overdue' | 'active' | 'upcoming' | 'unscheduled'
 
 export type WorkTask = {
@@ -25,7 +25,7 @@ export type WorkTask = {
   progressPercent: number | null
   picUserId: string | null
   picName: string | null
-  /** SPK id, document kind, or calendar event id. */
+  /** SPK id, document kind, calendar event id, or shop drawing item id. */
   ref: string
 }
 
@@ -75,6 +75,7 @@ export const WORK_TASK_KIND_LABELS: Record<WorkTaskKind, string> = {
   spk: 'SPK',
   document: 'Tender document',
   event: 'Calendar',
+  shopDrawing: 'Shop drawing',
 }
 
 export const WORK_TASK_STATE_LABELS: Record<WorkTaskState, string> = {
@@ -85,14 +86,29 @@ export const WORK_TASK_STATE_LABELS: Record<WorkTaskState, string> = {
 }
 
 /** Where the "Open" button goes for a task. */
-export function taskLink(
-  task: WorkTask,
-):
+export function taskLink(task: WorkTask):
   | { to: '/dashboard/production'; search: { spk: string } }
   | { to: '/dashboard/tender/documents'; search: { projectId: string } }
-  | { to: '/dashboard/tender/calendar'; search: { projectId: string } } {
+  | { to: '/dashboard/tender/calendar'; search: { projectId: string } }
+  | {
+      to: '/dashboard/internal/shop-drawing-boq'
+      search: { projectId: string }
+    } {
   if (task.kind === 'spk') {
     return { to: '/dashboard/production', search: { spk: task.ref } }
+  }
+  if (task.kind === 'shopDrawing') {
+    return {
+      to: '/dashboard/internal/shop-drawing-boq',
+      search: { projectId: task.projectId },
+    }
+  }
+  // Content sits on the Internal page; other documents on Tender.
+  if (task.kind === 'document' && task.ref === 'content') {
+    return {
+      to: '/dashboard/internal/shop-drawing-boq',
+      search: { projectId: task.projectId },
+    }
   }
   if (task.kind === 'document') {
     return {
