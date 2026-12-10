@@ -7,11 +7,13 @@ import {
   type ChangeEvent,
   type FormEvent,
 } from 'react'
-import { Camera, LoaderCircle, Mail, UserRound } from 'lucide-react'
+import { Camera, Link2, LoaderCircle, Mail, UserRound } from 'lucide-react'
 import toast from 'react-hot-toast'
+import GoogleSignInButton from '#/components/forms/GoogleSignInButton'
 import { Button } from '#/components/ui/button'
 import { Input } from '#/components/ui/input'
 import { useAuth } from '#/context/authContext'
+import { useBranding } from '#/context/brandingContext'
 import { apiFetch, apiUpload, toAbsoluteMediaUrl } from '#/lib/api'
 import {
   cardClassName,
@@ -29,6 +31,8 @@ type ProfileData = {
   email: string
   fullName: string
   profilePicture: string | null
+  /** Email of the linked Google account, or null when none is linked. */
+  googleEmail: string | null
 }
 
 function initialsFrom(fullName: string, email: string): string {
@@ -46,6 +50,7 @@ function initialsFrom(fullName: string, email: string): string {
 
 export default function ProfileForm() {
   const { user, refreshAuth } = useAuth()
+  const { googleClientId } = useBranding()
   const pictureInputId = useId()
   const pictureInputRef = useRef<HTMLInputElement>(null)
   const [email, setEmail] = useState('')
@@ -55,6 +60,8 @@ export default function ProfileForm() {
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [uploadingPicture, setUploadingPicture] = useState(false)
+  const [googleEmail, setGoogleEmail] = useState<string | null>(null)
+  const [googleBusy, setGoogleBusy] = useState(false)
 
   const dirty = fullName.trim() !== savedFullName.trim()
   const initials = useMemo(
@@ -76,6 +83,7 @@ export default function ProfileForm() {
         setFullName(name)
         setSavedFullName(name)
         setPictureUrl(toAbsoluteMediaUrl(res.data.profilePicture))
+        setGoogleEmail(res.data.googleEmail ?? null)
       } else {
         toast.error(res.message || 'Failed to load profile')
       }
@@ -107,6 +115,49 @@ export default function ProfileForm() {
     setPictureUrl(toAbsoluteMediaUrl(res.data.profilePicture))
     await refreshAuth()
     toast.success('Profile saved')
+  }
+
+  async function linkGoogle(credential: string) {
+    if (googleBusy) return
+    setGoogleBusy(true)
+    try {
+      const res = await apiFetch<ProfileData>('/auth/google/link', {
+        method: 'POST',
+        body: JSON.stringify({ credential }),
+      })
+      if (!res.success || !res.data) {
+        toast.error(res.message || 'Failed to link Google account')
+        return
+      }
+      setGoogleEmail(res.data.googleEmail ?? null)
+      toast.success('Google account linked')
+    } catch {
+      toast.error('Unable to reach the server. Please try again.')
+    } finally {
+      setGoogleBusy(false)
+    }
+  }
+
+  async function unlinkGoogle() {
+    if (!window.confirm('Unlink this Google account? You will sign in with your password.')) {
+      return
+    }
+    setGoogleBusy(true)
+    try {
+      const res = await apiFetch<ProfileData>('/auth/google/link', {
+        method: 'DELETE',
+      })
+      if (!res.success || !res.data) {
+        toast.error(res.message || 'Failed to unlink Google account')
+        return
+      }
+      setGoogleEmail(res.data.googleEmail ?? null)
+      toast.success('Google account unlinked')
+    } catch {
+      toast.error('Unable to reach the server. Please try again.')
+    } finally {
+      setGoogleBusy(false)
+    }
   }
 
   async function onPictureSelected(event: ChangeEvent<HTMLInputElement>) {
@@ -286,6 +337,56 @@ export default function ProfileForm() {
           )}
         </div>
       </form>
+
+      {googleClientId || googleEmail ? (
+        <section className={cn(cardClassName, 'space-y-4 p-5 sm:p-6')}>
+          <div>
+            <h2 className={cn('inline-flex items-center gap-1.5', sectionTitleClassName)}>
+              <Link2 className="size-4 text-(--muted)" aria-hidden />
+              Sign in with Google
+            </h2>
+            <p className={`mt-1 ${hintClassName}`}>
+              {googleEmail
+                ? 'You can sign in with this Google account instead of your password.'
+                : 'Link a Google account to sign in with one click. Your password keeps working.'}
+            </p>
+          </div>
+
+          {googleEmail ? (
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="min-w-0 text-sm">
+                <span className="font-medium">Linked:</span>{' '}
+                <span className="break-all">{googleEmail || 'Google account'}</span>
+              </p>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={googleBusy}
+                onClick={() => void unlinkGoogle()}
+              >
+                {googleBusy ? (
+                  <LoaderCircle className="size-4 animate-spin" aria-hidden />
+                ) : null}
+                Unlink
+              </Button>
+            </div>
+          ) : googleClientId ? (
+            <div className="max-w-xs space-y-2">
+              <GoogleSignInButton
+                clientId={googleClientId}
+                text="continue_with"
+                onCredential={(credential) => void linkGoogle(credential)}
+              />
+              {googleBusy ? (
+                <p className={`flex items-center gap-2 ${hintClassName}`}>
+                  <LoaderCircle className="size-4 animate-spin" aria-hidden />
+                  Linking…
+                </p>
+              ) : null}
+            </div>
+          ) : null}
+        </section>
+      ) : null}
     </div>
   )
 }

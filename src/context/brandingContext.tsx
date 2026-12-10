@@ -18,6 +18,8 @@ export interface Branding {
   openLogin: boolean
   openRegister: boolean
   firstRegister: boolean
+  /** OAuth client id for "Sign in with Google"; null hides the Google buttons. */
+  googleClientId: string | null
 }
 
 interface BrandingContextValue extends Branding {
@@ -34,6 +36,7 @@ const DEFAULT_BRANDING: Branding = {
   openLogin: true,
   openRegister: true,
   firstRegister: false,
+  googleClientId: null,
 }
 
 async function fetchBranding(): Promise<Branding> {
@@ -45,6 +48,7 @@ async function fetchBranding(): Promise<Branding> {
       openLogin: boolean
       openRegister: boolean
       firstRegister: boolean
+      googleClientId: string | null
     }>('/app-config/branding')
 
     if (!body.success || !body.data) {
@@ -58,6 +62,7 @@ async function fetchBranding(): Promise<Branding> {
       openLogin: body.data.openLogin ?? true,
       openRegister: body.data.openRegister ?? true,
       firstRegister: body.data.firstRegister ?? false,
+      googleClientId: body.data.googleClientId || null,
     }
   } catch {
     return DEFAULT_BRANDING

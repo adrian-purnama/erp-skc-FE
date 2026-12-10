@@ -2,6 +2,7 @@ import { Link, useNavigate } from '@tanstack/react-router'
 import type { FormEvent } from 'react'
 import { useState } from 'react'
 import toast from 'react-hot-toast'
+import GoogleSignInButton from '#/components/forms/GoogleSignInButton'
 import PasswordInput from '#/components/forms/PasswordInput'
 import { apiFetch } from '#/lib/api'
 import { useAuth } from '#/context/authContext'
@@ -32,7 +33,7 @@ function safeRedirect(target: string | undefined): string | null {
 export default function LoginForm({ redirectTo }: { redirectTo?: string }) {
   const navigate = useNavigate()
   const { login } = useAuth()
-  const { openRegister, firstRegister } = useBranding()
+  const { openRegister, firstRegister, googleClientId } = useBranding()
   const showRegister = openRegister || firstRegister
   const [email, setEmail] = useState(
     () => import.meta.env.VITE_FAST_LOGIN_EMAIL?.trim() ?? '',
@@ -43,20 +44,13 @@ export default function LoginForm({ redirectTo }: { redirectTo?: string }) {
   const [rememberMe, setRememberMe] = useState(false)
   const [loading, setLoading] = useState(false)
 
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-
-    if (!email.trim() || !password) {
-      toast.error('Email and password are required')
-      return
-    }
-
+  async function signIn(path: string, body: Record<string, unknown>) {
     setLoading(true)
 
     try {
-      const response = await apiFetch<LoginResponse>('/auth/login', {
+      const response = await apiFetch<LoginResponse>(path, {
         method: 'POST',
-        body: JSON.stringify({ email: email.trim(), password, rememberMe }),
+        body: JSON.stringify(body),
       })
 
       if (!response.success || !response.data?.jwt) {
@@ -74,6 +68,22 @@ export default function LoginForm({ redirectTo }: { redirectTo?: string }) {
     } finally {
       setLoading(false)
     }
+  }
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+
+    if (!email.trim() || !password) {
+      toast.error('Email and password are required')
+      return
+    }
+
+    await signIn('/auth/login', { email: email.trim(), password, rememberMe })
+  }
+
+  function handleGoogleCredential(credential: string) {
+    if (loading) return
+    void signIn('/auth/google/login', { credential, rememberMe })
   }
 
   return (
@@ -125,6 +135,23 @@ export default function LoginForm({ redirectTo }: { redirectTo?: string }) {
           {loading ? 'Signing in…' : 'Sign in'}
         </button>
       </form>
+
+      {googleClientId ? (
+        <div className="mt-6 space-y-3">
+          <div className={`flex items-center gap-3 ${hintClassName}`}>
+            <span className="h-px flex-1 bg-[var(--line)]" aria-hidden />
+            or
+            <span className="h-px flex-1 bg-[var(--line)]" aria-hidden />
+          </div>
+          <GoogleSignInButton
+            clientId={googleClientId}
+            onCredential={handleGoogleCredential}
+          />
+          <p className={`text-center ${hintClassName}`}>
+            Works once Google is linked from your profile.
+          </p>
+        </div>
+      ) : null}
 
       {showRegister ? (
         <p className={`mt-6 ${hintClassName}`}>
